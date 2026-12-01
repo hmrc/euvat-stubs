@@ -732,3 +732,8 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
       Ok(Json.toJson(ApplicationCountsResponse(purchaseCount, importCount, attachmentCount)))
     }
   }
+
+  def getSubmissionDateTime(applicationId: Long): Action[AnyContent] = Action { implicit request =>
+    logger.info(s"Stub: returning submission datetime for application: $applicationId")
+    Ok(Json.obj("submissionDate" -> LocalDateTime.of(2026, 4, 22, 0, 0)))
+  }
