@@ -827,6 +827,8 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
     if (applicationId % 1000 == 400) BadRequest("Simulated invalid application request")
     else if (applicationId % 1000 == 500) InternalServerError("Simulated database connectivity failure")
     else Ok(Json.toJson(getApplicationForSubmissionResponse(applicationId)))
+  }
+
   def getApplicationCounts(applicationId: Long): Action[AnyContent] = Action { _ =>
     logger.info(s"Stub: returning application counts for applicationId: $applicationId")
 

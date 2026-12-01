@@ -1524,7 +1524,6 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
     "return 400 when the application ID ends with 400" in {
       val result = controller.getApplicationForSubmission(1400)(FakeRequest("GET", "/get-application-for-submission/1400"))
 
-
       status(result) mustBe BAD_REQUEST
     }
 
@@ -1534,7 +1533,7 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       status(result) mustBe INTERNAL_SERVER_ERROR
     }
   }
-    
+
   "EuVatCandeDataController.getApplicationCounts" should {
     def request(applicationId: Long) =
       FakeRequest("GET", s"/get-application-counts/$applicationId")
@@ -1554,9 +1553,9 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       val result = controller.getApplicationCounts(0)(request(0))
       status(result) mustBe BAD_REQUEST
     }
-    
+
     "return 500 when the application ID ends with 500" in {
-     val result = controller.getApplicationCounts(1500)(request(1500))
+      val result = controller.getApplicationCounts(1500)(request(1500))
       status(result) mustBe INTERNAL_SERVER_ERROR
     }
   }
