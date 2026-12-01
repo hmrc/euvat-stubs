@@ -27,6 +27,7 @@ import play.api.test.Helpers.*
 import uk.gov.hmrc.euvatstubs.models.requests.AddAttachmentRequest
 import uk.gov.hmrc.euvatstubs.models.responses.*
 
+import java.time.LocalDateTime
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 
@@ -1473,4 +1474,43 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
     }
   }
 
+  "EuVatCandeDataController.getApplicationCounts" should {
+    def request(applicationId: Long) =
+      FakeRequest("GET", s"/get-application-counts/$applicationId")
+
+    "return counts matching the application's purchase, import and attachment fixtures" in {
+      val result = controller.getApplicationCounts(402)(request(402))
+
+      status(result) mustBe OK
+      contentAsJson(result) mustBe Json.obj(
+        "purchaseCount"   -> 4,
+        "importCount"     -> 2,
+        "attachmentCount" -> 12
+      )
+    }
+
+    "return 400 when the application ID is empty" in {
+      val result = controller.getApplicationCounts(0)(request(0))
+
+      status(result) mustBe BAD_REQUEST
+    }
+
+    "return 500 when the application ID ends with 500" in {
+      val result = controller.getApplicationCounts(1500)(request(1500))
+
+      status(result) mustBe INTERNAL_SERVER_ERROR
+    }
+  }
+
+  "EuVatCandeDataController.getSubmissionDateTime" should {
+    "return the submission date-time for the application" in {
+      val fakeRequest = FakeRequest("GET", "/get-submission-datetime/133")
+
+      val result = controller.getSubmissionDateTime(133)(fakeRequest)
+
+      status(result) mustBe OK
+      contentAsJson(result) mustBe Json.obj("submissionDate" -> "2026-04-22T00:00:00")
+      (contentAsJson(result) \ "submissionDate").as[LocalDateTime] mustBe LocalDateTime.of(2026, 4, 22, 0, 0)
+    }
+  }
 }
