@@ -743,7 +743,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
       correlationId              = Some("COR123456"),
       cipherText                 = Some("stub-cipher-text"),
       encryptionStatus           = Some("N"),
-      updateSeqNumber            = 30,
+      updateSeqNumber            = Some(30),
       applicationStatus          = Some("D"),
       submissionStatus           = Some("S")
     )
