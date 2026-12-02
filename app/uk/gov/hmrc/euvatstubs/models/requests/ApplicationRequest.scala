@@ -37,9 +37,9 @@ case class ApplicationRequest(
   representativeTelephoneNumber: Option[String],
   bankAccountOwnerName: Option[String],
   bankAccountOwnerType: Option[String],
+  bankAccountCurrencyCode: Option[String],
   iBanCode: Option[String],
-  bicCode: Option[String],
-  bankAccountCurrencyCode: Option[String]
+  bicCode: Option[String]
 )
 
 object ApplicationRequest {

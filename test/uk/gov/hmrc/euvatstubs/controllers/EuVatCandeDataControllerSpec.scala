@@ -27,6 +27,7 @@ import play.api.test.Helpers.*
 import uk.gov.hmrc.euvatstubs.models.requests.AddAttachmentRequest
 import uk.gov.hmrc.euvatstubs.models.responses.*
 
+import java.time.LocalDateTime
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 
@@ -398,9 +399,9 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       FakeRequest("POST", "/add-purchase")
         .withJsonBody(
           Json.obj(
-            "applicationId"        -> 123456,
-            "goodsDescriptionCode" -> "1",
-            "updateSequenceNumber" -> 1
+            "applicationId"            -> 123456,
+            "goodsDescriptionCategory" -> "1",
+            "updateSequenceNumber"     -> 1
           )
         )
         .withHeaders("Content-Type" -> "application/json")
@@ -431,9 +432,9 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       FakeRequest("POST", "/add-import")
         .withJsonBody(
           Json.obj(
-            "applicationId"        -> 123456,
-            "goodsDescriptionCode" -> "1",
-            "updateSequenceNumber" -> 5
+            "applicationId"            -> 123456,
+            "goodsDescriptionCategory" -> "1",
+            "updateSequenceNumber"     -> 5
           )
         )
         .withHeaders("Content-Type" -> "application/json")
@@ -459,7 +460,7 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
 
     "simulate 5xx and return 500 when applicationId ends with 500" in {
       val fakeRequest = FakeRequest("POST", "/add-import")
-        .withJsonBody(Json.obj("applicationId" -> 500, "itemNumber" -> 1, "goodsDescriptionCode" -> "1", "updateSequenceNumber" -> 1))
+        .withJsonBody(Json.obj("applicationId" -> 500, "itemNumber" -> 1, "goodsDescriptionCategory" -> "1", "updateSequenceNumber" -> 1))
         .withHeaders("Content-Type" -> "application/json")
 
       val result = controller.addImport()(fakeRequest)
@@ -473,9 +474,9 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       FakeRequest("POST", "/add-import")
         .withJsonBody(
           Json.obj(
-            "applicationId"        -> applicationId,
-            "goodsDescriptionCode" -> "1",
-            "updateSequenceNumber" -> 1
+            "applicationId"            -> applicationId,
+            "goodsDescriptionCategory" -> "1",
+            "updateSequenceNumber"     -> 1
           )
         )
         .withHeaders("Content-Type" -> "application/json")
@@ -537,7 +538,7 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
 
       status(result) mustBe OK
       val json = contentAsJson(result)
-      (json \ "goodsDescriptionCode").as[String] mustBe "7"
+      (json \ "goodsDescriptionCategory").as[String] mustBe "7"
       (json \ "supplierName").as[String] mustBe "Test Supplier Name"
       (json \ "invoiceNumber").as[String] mustBe "1234567890"
       (json \ "updateSequenceNumber").as[Int] mustBe 1
@@ -616,9 +617,9 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       val fakeRequest = FakeRequest("PUT", "/rds-cande-proxy/update-purchase-details")
         .withJsonBody(
           Json.obj(
-            "applicationId"        -> 123456,
-            "goodsDescriptionCode" -> "1",
-            "updateSequenceNumber" -> 7
+            "applicationId"            -> 123456,
+            "goodsDescriptionCategory" -> "1",
+            "updateSequenceNumber"     -> 7
           )
         )
         .withHeaders("Content-Type" -> "application/json")
@@ -634,25 +635,25 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       val fakeRequest = FakeRequest("PUT", "/rds-cande-proxy/update-purchase-details")
         .withJsonBody(
           Json.obj(
-            "applicationId"              -> 777L,
-            "itemNumber"                 -> 5,
-            "goodsDescriptionCode"       -> "2",
-            "goodsDescriptionSubCode"    -> "sub",
-            "goodsDescriptionText"       -> "desc",
-            "simplifiedInvoiceIndicator" -> "true",
-            "supplierName"               -> "Acme Ltd",
-            "supplierAddressLine1"       -> "1 Road",
-            "supplierAddressLine2"       -> "Suite",
-            "supplierAddressLine3"       -> "Area",
-            "supplierVatNumber"          -> "500000111",
-            "supplierTaxIdentifier"      -> "TAX111",
-            "invoiceDate"                -> "2025-03-10T12:34:56",
-            "invoiceNumber"              -> "INV-99",
-            "currencyCode"               -> "GBP",
-            "taxableAmount"              -> 100.5,
-            "vatAmount"                  -> 20.1,
-            "deductibleVatAmount"        -> 20.1,
-            "updateSequenceNumber"       -> 42
+            "applicationId"               -> 777L,
+            "itemNumber"                  -> 5,
+            "goodsDescriptionCategory"    -> "2",
+            "goodsDescriptionSubCategory" -> "sub",
+            "goodsDescriptionText"        -> "desc",
+            "simplifiedInvoiceIndicator"  -> "true",
+            "supplierName"                -> "Acme Ltd",
+            "supplierAddressLine1"        -> "1 Road",
+            "supplierAddressLine2"        -> "Suite",
+            "supplierAddressLine3"        -> "Area",
+            "supplierVatNumber"           -> "500000111",
+            "supplierTaxIdentifier"       -> "TAX111",
+            "invoiceDate"                 -> "2025-03-10T12:34:56",
+            "invoiceNumber"               -> "INV-99",
+            "currencyCode"                -> "GBP",
+            "taxableAmount"               -> 100.5,
+            "vatAmount"                   -> 20.1,
+            "deductibleVatAmount"         -> 20.1,
+            "updateSequenceNumber"        -> 42
           )
         )
         .withHeaders("Content-Type" -> "application/json")
@@ -668,19 +669,19 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       val fakeRequest = FakeRequest("PUT", "/rds-cande-proxy/update-purchase-details")
         .withJsonBody(
           Json.obj(
-            "applicationId"              -> 404,
-            "itemNumber"                 -> 4,
-            "goodsDescriptionCode"       -> "10",
-            "goodsDescriptionSubCode"    -> "10.4.1",
-            "simplifiedInvoiceIndicator" -> "false",
-            "supplierName"               -> "Finnish International",
-            "supplierAddressLine1"       -> "356 High Street",
-            "invoiceNumber"              -> "a444",
-            "currencyCode"               -> "EUR",
-            "taxableAmount"              -> 1000,
-            "vatAmount"                  -> 99,
-            "deductibleVatAmount"        -> 40,
-            "updateSequenceNumber"       -> 2
+            "applicationId"               -> 404,
+            "itemNumber"                  -> 4,
+            "goodsDescriptionCategory"    -> "10",
+            "goodsDescriptionSubCategory" -> "10.4.1",
+            "simplifiedInvoiceIndicator"  -> "false",
+            "supplierName"                -> "Finnish International",
+            "supplierAddressLine1"        -> "356 High Street",
+            "invoiceNumber"               -> "a444",
+            "currencyCode"                -> "EUR",
+            "taxableAmount"               -> 1000,
+            "vatAmount"                   -> 99,
+            "deductibleVatAmount"         -> 40,
+            "updateSequenceNumber"        -> 2
           )
         )
         .withHeaders("Content-Type" -> "application/json")
@@ -691,13 +692,13 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       (contentAsJson(result) \ "updateSequenceNumber").as[Int] mustBe 2
     }
 
-    "succeed when goodsDescriptionSubCode is absent" in {
+    "succeed when goodsDescriptionSubCategory is absent" in {
       val fakeRequest = FakeRequest("PUT", "/rds-cande-proxy/update-purchase-details")
         .withJsonBody(
           Json.obj(
             "applicationId"              -> 404,
             "itemNumber"                 -> 4,
-            "goodsDescriptionCode"       -> "10",
+            "goodsDescriptionCategory"   -> "10",
             "goodsDescriptionText"       -> "office stationery and consumables",
             "simplifiedInvoiceIndicator" -> "false",
             "supplierName"               -> "Finnish International",
@@ -731,10 +732,10 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       val fakeRequest = FakeRequest("PUT", "/rds-cande-proxy/update-purchase-details")
         .withJsonBody(
           Json.obj(
-            "applicationId"        -> 404,
-            "goodsDescriptionCode" -> "10",
-            "invoiceDate"          -> JsNull,
-            "updateSequenceNumber" -> 5
+            "applicationId"            -> 404,
+            "goodsDescriptionCategory" -> "10",
+            "invoiceDate"              -> JsNull,
+            "updateSequenceNumber"     -> 5
           )
         )
         .withHeaders("Content-Type" -> "application/json")
@@ -759,10 +760,10 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       val fakeRequest = FakeRequest("PUT", "/rds-cande-proxy/update-purchase-details")
         .withJsonBody(
           Json.obj(
-            "applicationId"        -> 123456,
-            "goodsDescriptionCode" -> "1",
-            "updateSequenceNumber" -> 9,
-            "mode"                 -> "FULL"
+            "applicationId"            -> 123456,
+            "goodsDescriptionCategory" -> "1",
+            "updateSequenceNumber"     -> 9,
+            "mode"                     -> "FULL"
           )
         )
         .withHeaders("Content-Type" -> "application/json")
@@ -802,25 +803,25 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
         .withHeaders("Content-Type" -> "application/json")
 
     val fullJson = Json.obj(
-      "applicationId"           -> 404,
-      "itemNumber"              -> 4,
-      "goodsDescriptionCode"    -> "10",
-      "goodsDescriptionSubCode" -> "10.4.1",
-      "goodsDescriptionText"    -> "office stationery and consumables",
-      "hasSadReferenceNumber"   -> "true",
-      "sadReferenceNumber"      -> "SAD123456789",
-      "referenceInformation"    -> "Import declaration reference",
-      "supplierName"            -> "Finnish International",
-      "supplierAddressLine1"    -> "356 High Street",
-      "supplierAddressLine2"    -> "Rochdale",
-      "supplierAddressLine3"    -> "England",
-      "supplierCountryCode"     -> "GB",
-      "issuingDate"             -> "2026-05-14T00:00:00",
-      "currencyCode"            -> "EUR",
-      "taxableAmount"           -> 1000,
-      "vatAmount"               -> 99,
-      "deductibleVatAmount"     -> 40,
-      "updateSequenceNumber"    -> 1
+      "applicationId"               -> 404,
+      "itemNumber"                  -> 4,
+      "goodsDescriptionCategory"    -> "10",
+      "goodsDescriptionSubCategory" -> "10.4.1",
+      "goodsDescriptionText"        -> "office stationery and consumables",
+      "hasSadReferenceNumber"       -> "true",
+      "sadReferenceNumber"          -> "SAD123456789",
+      "referenceInformation"        -> "Import declaration reference",
+      "supplierName"                -> "Finnish International",
+      "supplierAddressLine1"        -> "356 High Street",
+      "supplierAddressLine2"        -> "Rochdale",
+      "supplierAddressLine3"        -> "England",
+      "supplierCountryCode"         -> "GB",
+      "issuingDate"                 -> "2026-05-14T00:00:00",
+      "currencyCode"                -> "EUR",
+      "taxableAmount"               -> 1000,
+      "vatAmount"                   -> 99,
+      "deductibleVatAmount"         -> 40,
+      "updateSequenceNumber"        -> 1
     )
 
     "return 200 with updateSequenceNumber + 1" in {
@@ -832,10 +833,10 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
 
     "return 200 when only the mandatory fields are supplied" in {
       val mandatoryJson = Json.obj(
-        "applicationId"        -> 404,
-        "itemNumber"           -> 4,
-        "goodsDescriptionCode" -> "10",
-        "updateSequenceNumber" -> 7
+        "applicationId"            -> 404,
+        "itemNumber"               -> 4,
+        "goodsDescriptionCategory" -> "10",
+        "updateSequenceNumber"     -> 7
       )
 
       val result = controller.updateImportDetails()(requestWith(mandatoryJson))
@@ -863,7 +864,7 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
     }
 
     "return 400 when a mandatory field is missing" in {
-      val result = controller.updateImportDetails()(requestWith(fullJson - "goodsDescriptionCode"))
+      val result = controller.updateImportDetails()(requestWith(fullJson - "goodsDescriptionCategory"))
 
       status(result) mustBe BAD_REQUEST
     }
@@ -1560,4 +1561,15 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
     }
   }
 
+  "EuVatCandeDataController.getSubmissionDateTime" should {
+    "return the submission date-time for the application" in {
+      val fakeRequest = FakeRequest("GET", "/get-submission-datetime/133")
+
+      val result = controller.getSubmissionDateTime(133)(fakeRequest)
+
+      status(result) mustBe OK
+      contentAsJson(result) mustBe Json.obj("submissionDate" -> "2026-04-22T00:00:00")
+      (contentAsJson(result) \ "submissionDate").as[LocalDateTime] mustBe LocalDateTime.of(2026, 4, 22, 0, 0)
+    }
+  }
 }

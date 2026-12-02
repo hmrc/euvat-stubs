@@ -23,24 +23,24 @@ import play.api.libs.json.Json
 class AddPurchaseRequestSpec extends AnyWordSpec with Matchers {
 
   private val request = AddPurchaseRequest(
-    applicationId              = 123456,
-    goodsDescriptionCode       = "1",
-    goodsDescriptionText       = None,
-    goodsDescriptionSubCode    = None,
-    simplifiedInvoiceIndicator = None,
-    supplierName               = None,
-    supplierAddress1           = None,
-    supplierAddress2           = None,
-    supplierAddress3           = None,
-    supplierVatRegNumber       = None,
-    supplierTaxIdentifier      = None,
-    invoiceDate                = None,
-    invoiceNumber              = None,
-    currencyCode               = None,
-    taxableAmount              = None,
-    vatAmount                  = None,
-    deductibleVatAmount        = None,
-    updateSequenceNumber       = 1
+    applicationId               = 123456,
+    goodsDescriptionCategory    = "1",
+    goodsDescriptionText        = None,
+    goodsDescriptionSubCategory = None,
+    simplifiedInvoiceIndicator  = None,
+    supplierName                = None,
+    supplierAddress1            = None,
+    supplierAddress2            = None,
+    supplierAddress3            = None,
+    supplierVatRegNumber        = None,
+    supplierTaxIdentifier       = None,
+    invoiceDate                 = None,
+    invoiceNumber               = None,
+    currencyCode                = None,
+    taxableAmount               = None,
+    vatAmount                   = None,
+    deductibleVatAmount         = None,
+    updateSequenceNumber        = 1
   )
 
   "AddPurchaseRequest JSON format" should {
@@ -52,9 +52,9 @@ class AddPurchaseRequestSpec extends AnyWordSpec with Matchers {
     "deserialize when optional fields are absent" in {
       val result = Json
         .obj(
-          "applicationId"        -> 123456,
-          "goodsDescriptionCode" -> "1",
-          "updateSequenceNumber" -> 1
+          "applicationId"            -> 123456,
+          "goodsDescriptionCategory" -> "1",
+          "updateSequenceNumber"     -> 1
         )
         .as[AddPurchaseRequest]
       result.applicationId shouldBe 123456L
