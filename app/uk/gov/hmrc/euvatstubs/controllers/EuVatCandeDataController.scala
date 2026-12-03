@@ -463,6 +463,25 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
     }
   }
 
+  def updateApplicationVersion: Action[AnyContent] = Action { implicit request =>
+    logger.info("Stub: updateApplicationVersion called")
+
+    request.body.asJson.flatMap(_.asOpt[UpdateApplicationVersionRequest]) match {
+      case None => BadRequest("Invalid or missing request body")
+      case Some(req) if req.applicationId % 1000 == 500 =>
+        InternalServerError("Simulated database connectivity failure")
+      case Some(req) if req.applicationId <= 0 =>
+        BadRequest(s"Invalid applicationId: ${req.applicationId}")
+      case Some(req) =>
+        val response = UpdateApplicationVersionResponse(
+          applicationVersion   = LocalDateTime.now(),
+          updateSequenceNumber = req.updateSequenceNumber + 1
+        )
+        logger.info(s"Stub updateApplicationVersion: applicationId=${req.applicationId}, newSeq=${response.updateSequenceNumber}")
+        Ok(Json.toJson(response))
+    }
+  }
+
   def deletePurchase: Action[AnyContent] = Action { implicit request =>
     logger.info("Stub: deletePurchase called")
 
