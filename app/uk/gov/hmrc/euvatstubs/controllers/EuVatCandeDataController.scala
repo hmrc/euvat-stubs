@@ -681,38 +681,41 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
     }
   }
 
-  def addAttachment: Action[AnyContent] = Action { implicit request =>
-    logger.info("Stub: addAttachment called")
+  private val maxAddAttachmentBodySize: Long = 20 * 1024 * 1024
 
-    request.body.asJson.flatMap(_.asOpt[AddAttachmentRequest]) match {
-      case None =>
-        BadRequest("Invalid or missing request body")
+  def addAttachment: Action[JsValue] =
+    Action(parse.json(maxAddAttachmentBodySize)) { implicit request =>
+      logger.info("Stub: addAttachment called")
 
-      case Some(req) if req.applicationId % 1000 == 500 =>
-        InternalServerError("Simulated database connectivity failure")
+      request.body.asOpt[AddAttachmentRequest] match {
+        case None =>
+          BadRequest("Invalid or missing request body")
 
-      case Some(req) if req.applicationId <= 0 =>
-        BadRequest(s"Invalid applicationId: ${req.applicationId}")
+        case Some(req) if req.applicationId % 1000 == 500 =>
+          InternalServerError("Simulated database connectivity failure")
 
-      case Some(req) =>
-        val newSeq = req.updateSequenceNumber + 1
-        val attachmentNumber = 1
+        case Some(req) if req.applicationId <= 0 =>
+          BadRequest(s"Invalid applicationId: ${req.applicationId}")
 
-        logger.info(
-          s"Stub addAttachment: applicationId=${req.applicationId}, " +
-            s"attachmentNumber=$attachmentNumber, newSeq=$newSeq"
-        )
+        case Some(req) =>
+          val newSeq = req.updateSequenceNumber + 1
+          val attachmentNumber = 1
 
-        Ok(
-          Json.toJson(
-            AddAttachmentResponse(
-              attachmentNumber     = attachmentNumber,
-              updateSequenceNumber = newSeq
+          logger.info(
+            s"Stub addAttachment: applicationId=${req.applicationId}, " +
+              s"attachmentNumber=$attachmentNumber, newSeq=$newSeq"
+          )
+
+          Ok(
+            Json.toJson(
+              AddAttachmentResponse(
+                attachmentNumber = attachmentNumber,
+                updateSequenceNumber = newSeq
+              )
             )
           )
-        )
+      }
     }
-  }
 
   def getApplicationCounts(applicationId: Long): Action[AnyContent] = Action { _ =>
     logger.info(s"Stub: returning application counts for applicationId: $applicationId")
