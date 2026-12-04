@@ -1369,12 +1369,12 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       "receipt contents".getBytes(java.nio.charset.StandardCharsets.UTF_8)
 
     val attachmentRequest = AddAttachmentRequest(
-      applicationId = 123456L,
-      fileName = "receipt.pdf",
-      fileType = "pdf",
-      fileDescription = Some("Purchase receipt"),
-      fileSize = fileContent.length,
-      fileContent = fileContent,
+      applicationId        = 123456L,
+      fileName             = "receipt.pdf",
+      fileType             = "pdf",
+      fileDescription      = Some("Purchase receipt"),
+      fileSize             = fileContent.length,
+      fileContent          = fileContent,
       updateSequenceNumber = 10
     )
 
@@ -1391,7 +1391,7 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
 
       contentAsJson(result).as[AddAttachmentResponse] shouldBe
         AddAttachmentResponse(
-          attachmentNumber = 1,
+          attachmentNumber     = 1,
           updateSequenceNumber = 11
         )
     }
@@ -1432,7 +1432,7 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
         )
       )
 
-      status(result) shouldBe BAD_REQUEST
+      status(result)          shouldBe BAD_REQUEST
       contentAsString(result) shouldBe "Invalid or missing request body"
     }
 
@@ -1446,7 +1446,7 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
         jsonRequest(json)
       )
 
-      status(result) shouldBe BAD_REQUEST
+      status(result)          shouldBe BAD_REQUEST
       contentAsString(result) shouldBe "Invalid or missing request body"
     }
 
@@ -1458,7 +1458,7 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
         jsonRequest(Json.toJson(request))
       )
 
-      status(result) shouldBe BAD_REQUEST
+      status(result)          shouldBe BAD_REQUEST
       contentAsString(result) shouldBe "Invalid applicationId: 0"
     }
 

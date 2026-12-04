@@ -709,7 +709,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
           Ok(
             Json.toJson(
               AddAttachmentResponse(
-                attachmentNumber = attachmentNumber,
+                attachmentNumber     = attachmentNumber,
                 updateSequenceNumber = newSeq
               )
             )
