@@ -22,6 +22,7 @@ import org.scalatest.matchers.should.Matchers.shouldBe
 import org.scalatestplus.play.*
 import org.scalatestplus.play.guice.GuiceOneAppPerSuite
 import play.api.libs.json.*
+import play.api.mvc.Request
 import play.api.test.*
 import play.api.test.Helpers.*
 import uk.gov.hmrc.euvatstubs.models.requests.AddAttachmentRequest
@@ -1377,10 +1378,13 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       updateSequenceNumber = 10
     )
 
+    def jsonRequest(body: JsValue): Request[JsValue] =
+      FakeRequest(POST, "/add-attachment")
+        .withBody(body)
+
     "return 200 with the attachment number and incremented update sequence number" in {
       val result = controller.addAttachment(
-        FakeRequest(POST, "/add-attachment")
-          .withJsonBody(Json.toJson(attachmentRequest))
+        jsonRequest(Json.toJson(attachmentRequest))
       )
 
       status(result) shouldBe OK
@@ -1397,8 +1401,7 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
         attachmentRequest.copy(updateSequenceNumber = 25)
 
       val result = controller.addAttachment(
-        FakeRequest(POST, "/add-attachment")
-          .withJsonBody(Json.toJson(request))
+        jsonRequest(Json.toJson(request))
       )
 
       status(result) shouldBe OK
@@ -1410,8 +1413,7 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
 
     "return attachment number 1" in {
       val result = controller.addAttachment(
-        FakeRequest(POST, "/add-attachment")
-          .withJsonBody(Json.toJson(attachmentRequest))
+        jsonRequest(Json.toJson(attachmentRequest))
       )
 
       status(result) shouldBe OK
@@ -1423,8 +1425,11 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
 
     "return 400 when the request body is invalid" in {
       val result = controller.addAttachment(
-        FakeRequest(POST, "/add-attachment")
-          .withJsonBody(Json.obj("invalid" -> "request"))
+        jsonRequest(
+          Json.obj(
+            "invalid" -> "request"
+          )
+        )
       )
 
       status(result)          shouldBe BAD_REQUEST
@@ -1435,11 +1440,10 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       val json =
         Json
           .toJson(attachmentRequest)
-          .as[play.api.libs.json.JsObject] - "applicationId"
+          .as[JsObject] - "applicationId"
 
       val result = controller.addAttachment(
-        FakeRequest(POST, "/add-attachment")
-          .withJsonBody(json)
+        jsonRequest(json)
       )
 
       status(result)          shouldBe BAD_REQUEST
@@ -1451,8 +1455,7 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
         attachmentRequest.copy(applicationId = 0L)
 
       val result = controller.addAttachment(
-        FakeRequest(POST, "/add-attachment")
-          .withJsonBody(Json.toJson(request))
+        jsonRequest(Json.toJson(request))
       )
 
       status(result)          shouldBe BAD_REQUEST
@@ -1464,11 +1467,11 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
         attachmentRequest.copy(applicationId = 123500L)
 
       val result = controller.addAttachment(
-        FakeRequest(POST, "/add-attachment")
-          .withJsonBody(Json.toJson(request))
+        jsonRequest(Json.toJson(request))
       )
 
       status(result) shouldBe INTERNAL_SERVER_ERROR
+
       contentAsString(result) shouldBe
         "Simulated database connectivity failure"
     }
