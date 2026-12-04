@@ -1477,6 +1477,67 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
     }
   }
 
+  "EuVatCandeDataController.getApplicationForSubmission" should {
+    "return the application, importations, purchases and attachments" in {
+      val fakeRequest = FakeRequest("GET", "/get-application-for-submission/133")
+
+      val result = controller.getApplicationForSubmission(133)(fakeRequest)
+
+      status(result) mustBe OK
+      val json = contentAsJson(result)
+
+      val applicationDetails = (json \ "applicationDetails").as[JsArray]
+      applicationDetails.value must have size 1
+      (applicationDetails(0) \ "applicationId").as[Long] mustBe 133L
+      (applicationDetails(0) \ "applicationNumber").as[String] mustBe "GB123456789012345"
+      (applicationDetails(0) \ "periodStartDate").as[String] mustBe "2011-06-01T00:00:00"
+      (applicationDetails(0) \ "updateSeqNumber").as[Int] mustBe 30
+      (applicationDetails(0) \ "applicationStatus").as[String] mustBe "D"
+      (applicationDetails(0) \ "submissionStatus").as[String] mustBe "S"
+
+      val importationDetails = (json \ "importationDetails").as[JsArray]
+      importationDetails.value must have size 1
+      (importationDetails(0) \ "itemNumber").as[Int] mustBe 1
+      (importationDetails(0) \ "hasSadReferenceNumber").as[String] mustBe "true"
+      (importationDetails(0) \ "taxableAmount").as[BigDecimal] mustBe BigDecimal("1000.00")
+
+      val purchaseDetails = (json \ "purchaseDetails").as[JsArray]
+      purchaseDetails.value.map(p => (p \ "itemNumber").as[Int]) mustBe Seq(2, 3)
+      (purchaseDetails(0) \ "supplierVatNumber").as[String] mustBe "LV12345678901"
+
+      val attachmentDetails = (json \ "attachmentDetails").as[JsArray]
+      attachmentDetails.value must have size 1
+      (attachmentDetails(0) \ "attachmentNumber").as[Int] mustBe 1
+      (attachmentDetails(0) \ "fileName").as[String] mustBe "test.pdf"
+      (attachmentDetails(0) \ "fileContent").asOpt[String] mustBe defined
+
+      json.as[GetApplicationForSubmissionResponse].applicationDetails.head.applicationId mustBe 133L
+    }
+
+    "return empty importation, purchase and attachment lists for applicationId 666" in {
+      val result = controller.getApplicationForSubmission(666)(FakeRequest("GET", "/get-application-for-submission/666"))
+
+      status(result) mustBe OK
+      val response = contentAsJson(result).as[GetApplicationForSubmissionResponse]
+      response.applicationDetails must have size 1
+      response.importationDetails mustBe empty
+      response.purchaseDetails mustBe empty
+      response.attachmentDetails mustBe empty
+    }
+
+    "return 400 when the application ID ends with 400" in {
+      val result = controller.getApplicationForSubmission(1400)(FakeRequest("GET", "/get-application-for-submission/1400"))
+
+      status(result) mustBe BAD_REQUEST
+    }
+
+    "return 500 when the application ID ends with 500" in {
+      val result = controller.getApplicationForSubmission(1500)(FakeRequest("GET", "/get-application-for-submission/1500"))
+
+      status(result) mustBe INTERNAL_SERVER_ERROR
+    }
+  }
+
   "EuVatCandeDataController.getApplicationCounts" should {
     def request(applicationId: Long) =
       FakeRequest("GET", s"/get-application-counts/$applicationId")
@@ -1494,13 +1555,11 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
 
     "return 400 when the application ID is empty" in {
       val result = controller.getApplicationCounts(0)(request(0))
-
       status(result) mustBe BAD_REQUEST
     }
 
     "return 500 when the application ID ends with 500" in {
       val result = controller.getApplicationCounts(1500)(request(1500))
-
       status(result) mustBe INTERNAL_SERVER_ERROR
     }
   }

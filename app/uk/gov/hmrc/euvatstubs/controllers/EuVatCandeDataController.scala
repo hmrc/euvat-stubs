@@ -717,6 +717,121 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
       }
     }
 
+  private def submissionApplicationDetails(applicationId: Long): SubmissionApplicationDetails =
+    SubmissionApplicationDetails(
+      applicationId              = applicationId,
+      applicationNumber          = Some("GB123456789012345"),
+      refundingCountryCode       = Some("LV"),
+      applicationVersion         = Some(LocalDateTime.of(2009, 2, 1, 0, 0, 0, 0)),
+      periodStartDate            = Some(LocalDateTime.of(2011, 6, 1, 0, 0, 0, 0)),
+      periodEndDate              = Some(LocalDateTime.of(2011, 10, 31, 23, 59, 59, 999000000)),
+      applicantVatRegNumber      = Some("GB123456789"),
+      applicantEmailAddress      = Some("applicant@example.com"),
+      applicantTelephoneNumber   = Some("01952233248"),
+      representativeId           = Some("REP123456"),
+      representativeIdType       = Some("VAT"),
+      representativeCountry      = Some("GB"),
+      representativeEmailAddress = Some("representative@example.com"),
+      representativeTelephoneNum = Some("01952233249"),
+      applicationLanguage        = Some("en"),
+      bankAccountOwnerName       = Some("Example Applicant"),
+      bankAccountOwnerType       = Some("B"),
+      ibanCode                   = Some("GB29NWBK60161331926819"),
+      bicCode                    = Some("NWBKGB2L"),
+      bankAccountCurrencyCode    = Some("EUR"),
+      businessActivityCode1      = Some("2345"),
+      businessActivityCode2      = Some("6789"),
+      businessActivityCode3      = Some("1234"),
+      messageId                  = Some("MSG123456"),
+      correlationId              = Some("COR123456"),
+      cipherText                 = Some("stub-cipher-text"),
+      encryptionStatus           = Some("N"),
+      updateSeqNumber            = Some(30),
+      applicationStatus          = Some("D"),
+      submissionStatus           = Some("S")
+    )
+
+  private val submissionImportationDetails: SubmissionImportationDetails = SubmissionImportationDetails(
+    itemNumber                  = Some(1),
+    goodsDescriptionCategory    = Some("1"),
+    goodsDescriptionText        = Some("Fuel for company vehicles"),
+    goodsDescriptionSubCategory = Some("1.1"),
+    sadReferenceNumber          = Some("SAD123456789"),
+    hasSadReferenceNumber       = Some("true"),
+    referenceInformation        = Some("Import reference"),
+    issuingDate                 = Some(LocalDateTime.of(2011, 7, 15, 0, 0)),
+    supplierName                = Some("Import Supplier Ltd"),
+    supplierAddressLine1        = Some("1 Import Street"),
+    supplierAddressLine2        = Some("Riga"),
+    supplierAddressLine3        = None,
+    supplierCountryCode         = Some("LV"),
+    currencyCode                = Some("EUR"),
+    taxableAmount               = Some(BigDecimal("1000.00")),
+    vatAmount                   = Some(BigDecimal("210.00")),
+    deductibleVatAmount         = Some(BigDecimal("210.00"))
+  )
+
+  private val submissionPurchaseDetails: SubmissionPurchaseDetails = SubmissionPurchaseDetails(
+    itemNumber                  = Some(2),
+    goodsDescriptionCategory    = Some("2"),
+    goodsDescriptionText        = Some("Hotel accommodation"),
+    goodsDescriptionSubCategory = Some("2.1"),
+    simplifiedInvoiceIndicator  = Some("false"),
+    supplierName                = Some("Purchase Supplier Ltd"),
+    supplierAddressLine1        = Some("2 Purchase Street"),
+    supplierAddressLine2        = Some("Riga"),
+    supplierAddressLine3        = None,
+    supplierVatNumber           = Some("LV12345678901"),
+    supplierTaxIdentifier       = None,
+    invoiceDate                 = Some(LocalDateTime.of(2011, 8, 20, 0, 0)),
+    invoiceNumber               = Some("INV-0001"),
+    currencyCode                = Some("EUR"),
+    taxableAmount               = Some(BigDecimal("500.00")),
+    vatAmount                   = Some(BigDecimal("105.00")),
+    deductibleVatAmount         = Some(BigDecimal("105.00"))
+  )
+
+  private val submissionAttachmentDetails: SubmissionAttachmentDetails = SubmissionAttachmentDetails(
+    attachmentNumber = Some(1),
+    fileName         = Some("test.pdf"),
+    fileType         = Some("pdf"),
+    fileDescription  = Some("pdf file attached"),
+    fileSize         = Some(596),
+    fileContent      = Some(stubPdfBase64)
+  )
+
+  private def getApplicationForSubmissionResponse(applicationId: Long): GetApplicationForSubmissionResponse =
+    applicationId match {
+      case 666 =>
+        GetApplicationForSubmissionResponse(List(submissionApplicationDetails(applicationId)), List.empty, List.empty, List.empty)
+      case _ =>
+        GetApplicationForSubmissionResponse(
+          applicationDetails = List(submissionApplicationDetails(applicationId)),
+          importationDetails = List(submissionImportationDetails),
+          purchaseDetails = List(
+            submissionPurchaseDetails,
+            submissionPurchaseDetails.copy(
+              itemNumber                 = Some(3),
+              goodsDescriptionText       = Some("Restaurant meals"),
+              simplifiedInvoiceIndicator = Some("true"),
+              invoiceNumber              = Some("INV-0002"),
+              taxableAmount              = Some(BigDecimal("100.00")),
+              vatAmount                  = Some(BigDecimal("21.00")),
+              deductibleVatAmount        = Some(BigDecimal("21.00"))
+            )
+          ),
+          attachmentDetails = List(submissionAttachmentDetails)
+        )
+    }
+
+  def getApplicationForSubmission(applicationId: Long): Action[AnyContent] = Action { implicit request =>
+    logger.info(s"Stub: returning application for submission for applicationId: $applicationId")
+
+    if (applicationId % 1000 == 400) BadRequest("Simulated invalid application request")
+    else if (applicationId % 1000 == 500) InternalServerError("Simulated database connectivity failure")
+    else Ok(Json.toJson(getApplicationForSubmissionResponse(applicationId)))
+  }
+
   def getApplicationCounts(applicationId: Long): Action[AnyContent] = Action { _ =>
     logger.info(s"Stub: returning application counts for applicationId: $applicationId")
 
