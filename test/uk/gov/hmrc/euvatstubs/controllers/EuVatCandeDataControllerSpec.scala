@@ -1575,4 +1575,46 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       (contentAsJson(result) \ "submissionDate").as[LocalDateTime] mustBe LocalDateTime.of(2026, 4, 22, 0, 0)
     }
   }
+
+  "EuVatCandeDataController.getApplicationHeader" should {
+    def request(applicationId: Long) =
+      FakeRequest("GET", s"/get-application-header/$applicationId")
+
+    "return a draft header with no submission status by default" in {
+      val result = controller.getApplicationHeader(133)(request(133))
+
+      status(result) mustBe OK
+      val headers = contentAsJson(result).as[GetApplicationHeaderResponse].applicationHeader
+      headers.size mustBe 1
+      headers.head.applicationId mustBe 133L
+      headers.head.applicationStatus mustBe Some("D")
+      headers.head.submissionStatus mustBe None
+      (contentAsJson(result) \ "applicationHeader")(0).as[JsObject].keys must not contain "submissionStatus"
+    }
+
+    "return a submitted header when the application ID is 222" in {
+      val result = controller.getApplicationHeader(222)(request(222))
+
+      status(result) mustBe OK
+      contentAsJson(result).as[GetApplicationHeaderResponse].applicationHeader.head.submissionStatus mustBe Some("S")
+    }
+
+    "return an empty list when the application ID is 333" in {
+      val result = controller.getApplicationHeader(333)(request(333))
+
+      status(result) mustBe OK
+      contentAsJson(result) mustBe Json.obj("applicationHeader" -> Json.arr())
+    }
+
+    "return 400 when the application ID is empty" in {
+      val result = controller.getApplicationHeader(0)(request(0))
+      status(result) mustBe BAD_REQUEST
+    }
+
+    "return 500 when the application ID ends with 500" in {
+      val result = controller.getApplicationHeader(1500)(request(1500))
+      status(result) mustBe INTERNAL_SERVER_ERROR
+    }
+  }
+
 }
