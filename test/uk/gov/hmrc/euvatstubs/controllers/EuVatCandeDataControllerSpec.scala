@@ -1553,6 +1553,17 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       )
     }
 
+    "return zero purchases and imports when the application ID is 777" in {
+      val result = controller.getApplicationCounts(777)(request(777))
+
+      status(result) mustBe OK
+      contentAsJson(result) mustBe Json.obj(
+        "purchaseCount"   -> 0,
+        "importCount"     -> 0,
+        "attachmentCount" -> 0
+      )
+    }
+
     "return 400 when the application ID is empty" in {
       val result = controller.getApplicationCounts(0)(request(0))
       status(result) mustBe BAD_REQUEST
@@ -1614,6 +1625,35 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
     "return 500 when the application ID ends with 500" in {
       val result = controller.getApplicationHeader(1500)(request(1500))
       status(result) mustBe INTERNAL_SERVER_ERROR
+    }
+  }
+
+  "EuVatCandeDataController.getApplicationForSubmission" should {
+    def details(applicationId: Long): SubmissionApplicationDetails = {
+      val result = controller.getApplicationForSubmission(applicationId)(FakeRequest("GET", s"/get-application-for-submission/$applicationId"))
+      status(result) mustBe OK
+      contentAsJson(result).as[GetApplicationForSubmissionResponse].applicationDetails.head
+    }
+
+    "return 2021 dates and a Single Market VRN for application 2021" in {
+      val app = details(2021)
+      app.periodStartDate mustBe Some(LocalDateTime.of(2021, 1, 1, 0, 0))
+      app.periodEndDate mustBe Some(LocalDateTime.of(2021, 3, 30, 23, 59, 59))
+      app.applicantVatRegNumber mustBe Some("GB100000101")
+    }
+
+    "return a helpdesk VRN for application 2022" in {
+      details(2022).applicantVatRegNumber mustBe Some("GB100000102")
+    }
+
+    "return 2020 dates for application 2020" in {
+      val app = details(2020)
+      app.periodStartDate mustBe Some(LocalDateTime.of(2020, 1, 1, 0, 0))
+      app.periodEndDate mustBe Some(LocalDateTime.of(2020, 12, 31, 23, 59, 59))
+    }
+
+    "keep the existing 2011 dates for other applications" in {
+      details(133).periodStartDate mustBe Some(LocalDateTime.of(2011, 6, 1, 0, 0))
     }
   }
 

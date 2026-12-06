@@ -717,15 +717,23 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
       }
     }
 
+  private def submissionPeriodAndVrn(applicationId: Long): (Option[LocalDateTime], Option[LocalDateTime], Option[String]) =
+    applicationId match {
+      case 2021 => (Some(LocalDateTime.of(2021, 1, 1, 0, 0)), Some(LocalDateTime.of(2021, 3, 30, 23, 59, 59)), Some("GB100000101"))
+      case 2022 => (Some(LocalDateTime.of(2021, 1, 1, 0, 0)), Some(LocalDateTime.of(2021, 3, 30, 23, 59, 59)), Some("GB100000102"))
+      case 2020 => (Some(LocalDateTime.of(2020, 1, 1, 0, 0)), Some(LocalDateTime.of(2020, 12, 31, 23, 59, 59)), Some("GB123456789"))
+      case _    => (Some(LocalDateTime.of(2011, 6, 1, 0, 0, 0, 0)), Some(LocalDateTime.of(2011, 10, 31, 23, 59, 59, 999000000)), Some("GB123456789"))
+    }
+
   private def submissionApplicationDetails(applicationId: Long): SubmissionApplicationDetails =
     SubmissionApplicationDetails(
       applicationId              = applicationId,
       applicationNumber          = Some("GB123456789012345"),
       refundingCountryCode       = Some("LV"),
       applicationVersion         = Some(LocalDateTime.of(2009, 2, 1, 0, 0, 0, 0)),
-      periodStartDate            = Some(LocalDateTime.of(2011, 6, 1, 0, 0, 0, 0)),
-      periodEndDate              = Some(LocalDateTime.of(2011, 10, 31, 23, 59, 59, 999000000)),
-      applicantVatRegNumber      = Some("GB123456789"),
+      periodStartDate            = submissionPeriodAndVrn(applicationId)._1,
+      periodEndDate              = submissionPeriodAndVrn(applicationId)._2,
+      applicantVatRegNumber      = submissionPeriodAndVrn(applicationId)._3,
       applicantEmailAddress      = Some("applicant@example.com"),
       applicantTelephoneNumber   = Some("01952233248"),
       representativeId           = Some("REP123456"),
@@ -843,6 +851,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
           case 111 => (1, 1, 1)
           case 402 => (4, 2, 12)
           case 666 => (1, 1, 0)
+          case 777 => (0, 0, 0)
           case 999 => (0, 1, 3)
           case _   => (1, 1, 3)
         }

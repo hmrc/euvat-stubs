@@ -31,10 +31,12 @@ class EuVatDataCacheController @Inject() (cc: ControllerComponents) extends Back
   private def knownFactsResponse(vrn: String,
                                  tradeClass: String,
                                  regDate: Option[LocalDateTime] = None,
-                                 deRegDate: Option[LocalDateTime] = None
+                                 deRegDate: Option[LocalDateTime] = None,
+                                 traderName: String = "TestData",
+                                 singleMarketIndicator: Option[Int] = None
                                 ): TradersKnownFacts = TradersKnownFacts(
     vatRegNumber           = vrn.toIntOption.getOrElse(0),
-    traderName             = "TestData",
+    traderName             = traderName,
     addressLine1           = "Line 1",
     addressLine2           = "Line 2",
     addressLine3           = "Line 3",
@@ -44,13 +46,18 @@ class EuVatDataCacheController @Inject() (cc: ControllerComponents) extends Back
     tradeClass             = tradeClass,
     dateOfRegistration     = regDate,
     dateOfDeregistration   = deRegDate,
-    missingTraderIndicator = "N"
+    missingTraderIndicator = "N",
+    singleMarketIndicator  = singleMarketIndicator
   )
 
   def getTraderByVrn(vrn: String): Action[AnyContent] = Action { implicit request =>
     logger.info(s"Stub: returning known facts for VRN: $vrn")
 
-    val response = if (vrn.endsWith("111")) {
+    val response = if (vrn.endsWith("101")) {
+      knownFactsResponse(vrn, "7020", singleMarketIndicator = Some(1))
+    } else if (vrn.endsWith("102")) {
+      knownFactsResponse(vrn, "7020", traderName = "helpdeskvrn01", singleMarketIndicator = Some(1))
+    } else if (vrn.endsWith("111")) {
       knownFactsResponse(vrn, "1111")
     } else if (vrn.endsWith("999")) {
       knownFactsResponse(vrn, "9999", Some(LocalDateTime.of(2025, 5, 1, 0, 0, 0, 0)))
