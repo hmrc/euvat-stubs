@@ -32,7 +32,8 @@ case class TradersKnownFacts(
   tradeClass: String,
   dateOfRegistration: Option[LocalDateTime],
   dateOfDeregistration: Option[LocalDateTime],
-  missingTraderIndicator: String
+  missingTraderIndicator: String,
+  singleMarketIndicator: Option[Int] = None
 )
 
 object TradersKnownFacts {
