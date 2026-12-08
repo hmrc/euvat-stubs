@@ -25,7 +25,7 @@ import play.api.libs.json.*
 import play.api.mvc.Request
 import play.api.test.*
 import play.api.test.Helpers.*
-import uk.gov.hmrc.euvatstubs.models.requests.AddAttachmentRequest
+import uk.gov.hmrc.euvatstubs.models.requests.{AddAttachmentRequest, UpdateSubmissionSuccessRequest}
 import uk.gov.hmrc.euvatstubs.models.responses.*
 
 import java.time.LocalDateTime
@@ -1573,6 +1573,47 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       status(result) mustBe OK
       contentAsJson(result) mustBe Json.obj("submissionDate" -> "2026-04-22T00:00:00")
       (contentAsJson(result) \ "submissionDate").as[LocalDateTime] mustBe LocalDateTime.of(2026, 4, 22, 0, 0)
+    }
+  }
+
+  "EuVatCandeDataController.updateSubmissionSuccess" should {
+    val fakeRequest = FakeRequest(PUT, "/update-success-response")
+
+    "return BadRequest for missing request body" in {
+      val result = controller.updateSubmissionSuccess()(fakeRequest)
+
+      status(result) mustBe BAD_REQUEST
+    }
+
+    "return InternalServerError for applicationId ending with 402" in {
+      val request = UpdateSubmissionSuccessRequest(
+        applicationId        = 10000402,
+        applicationStatus    = "S",
+        submitterType        = "na",
+        submitterId          = "na",
+        updateSequenceNumber = 1
+      )
+      val requestJson = Json.toJson(request)
+      val result = controller.updateSubmissionSuccess()(fakeRequest.withJsonBody(requestJson))
+
+      status(result) mustBe INTERNAL_SERVER_ERROR
+    }
+
+    "return Ok and increment the updateSequenceNumber for any other applicationId" in {
+      val request = UpdateSubmissionSuccessRequest(
+        applicationId        = 10000666,
+        applicationStatus    = "S",
+        submitterType        = "na",
+        submitterId          = "na",
+        updateSequenceNumber = 1
+      )
+      val requestJson = Json.toJson(request)
+      val result = controller.updateSubmissionSuccess()(fakeRequest.withJsonBody(requestJson))
+
+      status(result) mustBe OK
+
+      val json: JsValue = contentAsJson(result)
+      (json \ "updateSequenceNumber").as[Int] mustBe 2
     }
   }
 }
