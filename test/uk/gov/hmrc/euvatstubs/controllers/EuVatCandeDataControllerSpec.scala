@@ -1021,6 +1021,54 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
     }
   }
 
+  "EuVatCandeDataController.updateApplicationVersion" should {
+
+    def requestWith(json: JsObject) =
+      FakeRequest("POST", "/rds-cande-proxy/update-application-version")
+        .withJsonBody(json)
+        .withHeaders("Content-Type" -> "application/json")
+
+    val validJson = Json.obj(
+      "applicationId"        -> 133,
+      "updateSequenceNumber" -> 30
+    )
+
+    "return the new sequence number and application version" in {
+      val result = controller.updateApplicationVersion()(requestWith(validJson))
+
+      status(result) mustBe OK
+      (contentAsJson(result) \ "updateSequenceNumber").as[Int] mustBe 31
+      (contentAsJson(result) \ "applicationVersion").as[String] must not be empty
+    }
+
+    "return 500 when the backend failure is simulated" in {
+      val result = controller.updateApplicationVersion()(requestWith(validJson + ("applicationId" -> JsNumber(500))))
+
+      status(result) mustBe INTERNAL_SERVER_ERROR
+    }
+
+    "return 400 when the application ID is invalid" in {
+      val result = controller.updateApplicationVersion()(requestWith(validJson + ("applicationId" -> JsNumber(0))))
+
+      status(result) mustBe BAD_REQUEST
+    }
+
+    "return 400 when a mandatory field is missing" in {
+      val result = controller.updateApplicationVersion()(requestWith(validJson - "updateSequenceNumber"))
+
+      status(result) mustBe BAD_REQUEST
+    }
+
+    "return 400 when no JSON body is provided" in {
+      val fakeRequest = FakeRequest("POST", "/rds-cande-proxy/update-application-version")
+        .withHeaders("Content-Type" -> "application/json")
+
+      val result = controller.updateApplicationVersion()(fakeRequest)
+
+      status(result) mustBe BAD_REQUEST
+    }
+  }
+
   "EuVatCandeDataController.deletePurchase" should {
 
     def requestWith(json: JsObject) =
