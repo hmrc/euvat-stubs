@@ -855,3 +855,16 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
     logger.info(s"Stub: returning submission datetime for application: $applicationId")
     Ok(Json.obj("submissionDate" -> LocalDateTime.of(2026, 4, 22, 0, 0)))
   }
+
+  def updateSubmissionSuccess(): Action[AnyContent] = Action { implicit request =>
+    logger.info("Stub: updateSubmissionSuccess called")
+
+    request.body.asJson.flatMap(_.asOpt[UpdateSubmissionSuccessRequest]) match {
+      case None                                                    => BadRequest("Invalid or missing request body")
+      case Some(req) if req.applicationId.toString.endsWith("402") => InternalServerError("Simulated database connectivity failure")
+      case Some(req) =>
+        val newSequenceNumber: Int = req.updateSequenceNumber + 1
+        logger.info(s"Stub updateSubmissionSuccess: applicationId=${req.applicationId}, newSequenceNumber=$newSequenceNumber")
+        Ok(Json.toJson(UpdateSubmissionSuccessResponse(newSequenceNumber)))
+    }
+  }
