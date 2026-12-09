@@ -827,6 +827,41 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
     fileContent      = Some(stubPdfBase64)
   )
 
+  // F7.4 Final Validation test data - IDs 7401 to 7409 (see EuVatDataCacheController for VRN endings 101, 102, 103)
+  private val finalValidationScenarios: Map[Long, (String, LocalDateTime, LocalDateTime, Option[String], Boolean)] = Map(
+    7401L -> ("100000101", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true), // all checks pass
+    7402L -> ("100000101", LocalDateTime.of(2020, 12, 31, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true), // (a) Single Market date
+    7403L -> ("123456789", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true), // (a) not Single Market
+    7404L -> ("123456789", LocalDateTime.of(2020, 1, 1, 0, 0), LocalDateTime.of(2020, 12, 31, 0, 0), None, true), // (a) Exempt GB path
+    7405L -> ("100000101", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, false), // (b) no purchases or imports
+    7406L -> ("100000101", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), Some("S"), true), // (c) already submitted
+    7408L -> ("100000102", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true), // (e) help desk trader
+    7409L -> ("100000103", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true) // (f) missing trader
+  )
+
+  private def finalValidationResponse(applicationId: Long): Option[GetApplicationForSubmissionResponse] =
+    finalValidationScenarios.get(applicationId).map { case (vrn, start, end, submissionStatus, hasItems) =>
+      GetApplicationForSubmissionResponse(
+        applicationDetails = List(
+          submissionApplicationDetails(applicationId).copy(
+            periodStartDate            = Some(start),
+            periodEndDate              = Some(end),
+            applicantVatRegNumber      = Some(vrn),
+            representativeId           = None,
+            representativeIdType       = None,
+            representativeCountry      = None,
+            representativeEmailAddress = None,
+            representativeTelephoneNum = None,
+            encryptionStatus           = Some("M"),
+            submissionStatus           = submissionStatus
+          )
+        ),
+        importationDetails = if (hasItems) List(submissionImportationDetails) else List.empty,
+        purchaseDetails    = if (hasItems) List(submissionPurchaseDetails) else List.empty,
+        attachmentDetails  = List(submissionAttachmentDetails)
+      )
+    }
+
   private def getApplicationForSubmissionResponse(applicationId: Long): GetApplicationForSubmissionResponse =
     applicationId match {
       case 666 =>
@@ -856,7 +891,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
 
     if (applicationId % 1000 == 400) BadRequest("Simulated invalid application request")
     else if (applicationId % 1000 == 500) InternalServerError("Simulated database connectivity failure")
-    else Ok(Json.toJson(getApplicationForSubmissionResponse(applicationId)))
+    else Ok(Json.toJson(finalValidationResponse(applicationId).getOrElse(getApplicationForSubmissionResponse(applicationId))))
   }
 
   def getApplicationCounts(applicationId: Long): Action[AnyContent] = Action { _ =>
