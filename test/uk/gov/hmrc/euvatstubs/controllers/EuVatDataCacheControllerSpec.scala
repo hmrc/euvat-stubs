@@ -113,6 +113,32 @@ class EuVatDataCacheControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       val json = contentAsJson(result)
       (json \ "tradeClass").as[String] mustBe "7020"
     }
+
+    "return singleMarketIndicator 1 when VRN ends with 101" in {
+      val vrn = "100000101"
+      val result = controller.getTraderByVrn(vrn)(FakeRequest("GET", s"/traders/get-known-facts/$vrn"))
+
+      status(result) mustBe OK
+      (contentAsJson(result) \ "singleMarketIndicator").as[Int] mustBe 1
+      (contentAsJson(result) \ "traderName").as[String] mustBe "TestData"
+    }
+
+    "return a helpdesk trader name when VRN ends with 102" in {
+      val vrn = "100000102"
+      val result = controller.getTraderByVrn(vrn)(FakeRequest("GET", s"/traders/get-known-facts/$vrn"))
+
+      status(result) mustBe OK
+      (contentAsJson(result) \ "traderName").as[String] mustBe "helpdeskvrn01"
+      (contentAsJson(result) \ "singleMarketIndicator").as[Int] mustBe 1
+    }
+
+    "not return singleMarketIndicator for other VRNs" in {
+      val vrn = "123456789"
+      val result = controller.getTraderByVrn(vrn)(FakeRequest("GET", s"/traders/get-known-facts/$vrn"))
+
+      status(result) mustBe OK
+      (contentAsJson(result) \ "singleMarketIndicator").toOption mustBe None
+    }
   }
 
   private def dummyTrader(vrn: String): TradersKnownFacts =

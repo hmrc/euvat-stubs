@@ -1021,6 +1021,54 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
     }
   }
 
+  "EuVatCandeDataController.updateApplicationVersion" should {
+
+    def requestWith(json: JsObject) =
+      FakeRequest("POST", "/rds-cande-proxy/update-application-version")
+        .withJsonBody(json)
+        .withHeaders("Content-Type" -> "application/json")
+
+    val validJson = Json.obj(
+      "applicationId"        -> 133,
+      "updateSequenceNumber" -> 30
+    )
+
+    "return the new sequence number and application version" in {
+      val result = controller.updateApplicationVersion()(requestWith(validJson))
+
+      status(result) mustBe OK
+      (contentAsJson(result) \ "updateSequenceNumber").as[Int] mustBe 31
+      (contentAsJson(result) \ "applicationVersion").as[String] must not be empty
+    }
+
+    "return 500 when the backend failure is simulated" in {
+      val result = controller.updateApplicationVersion()(requestWith(validJson + ("applicationId" -> JsNumber(500))))
+
+      status(result) mustBe INTERNAL_SERVER_ERROR
+    }
+
+    "return 400 when the application ID is invalid" in {
+      val result = controller.updateApplicationVersion()(requestWith(validJson + ("applicationId" -> JsNumber(0))))
+
+      status(result) mustBe BAD_REQUEST
+    }
+
+    "return 400 when a mandatory field is missing" in {
+      val result = controller.updateApplicationVersion()(requestWith(validJson - "updateSequenceNumber"))
+
+      status(result) mustBe BAD_REQUEST
+    }
+
+    "return 400 when no JSON body is provided" in {
+      val fakeRequest = FakeRequest("POST", "/rds-cande-proxy/update-application-version")
+        .withHeaders("Content-Type" -> "application/json")
+
+      val result = controller.updateApplicationVersion()(fakeRequest)
+
+      status(result) mustBe BAD_REQUEST
+    }
+  }
+
   "EuVatCandeDataController.deletePurchase" should {
 
     def requestWith(json: JsObject) =
@@ -1553,6 +1601,17 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       )
     }
 
+    "return zero purchases and imports when the application ID is 777" in {
+      val result = controller.getApplicationCounts(777)(request(777))
+
+      status(result) mustBe OK
+      contentAsJson(result) mustBe Json.obj(
+        "purchaseCount"   -> 0,
+        "importCount"     -> 0,
+        "attachmentCount" -> 0
+      )
+    }
+
     "return 400 when the application ID is empty" in {
       val result = controller.getApplicationCounts(0)(request(0))
       status(result) mustBe BAD_REQUEST
@@ -1573,6 +1632,76 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       status(result) mustBe OK
       contentAsJson(result) mustBe Json.obj("submissionDate" -> "2026-04-22T00:00:00")
       (contentAsJson(result) \ "submissionDate").as[LocalDateTime] mustBe LocalDateTime.of(2026, 4, 22, 0, 0)
+    }
+  }
+
+  "EuVatCandeDataController.getApplicationHeader" should {
+    def request(applicationId: Long) =
+      FakeRequest("GET", s"/get-application-header/$applicationId")
+
+    "return a draft header with no submission status by default" in {
+      val result = controller.getApplicationHeader(133)(request(133))
+
+      status(result) mustBe OK
+      val headers = contentAsJson(result).as[GetApplicationHeaderResponse].applicationHeader
+      headers.size mustBe 1
+      headers.head.applicationId mustBe 133L
+      headers.head.applicationStatus mustBe Some("D")
+      headers.head.submissionStatus mustBe None
+      (contentAsJson(result) \ "applicationHeader")(0).as[JsObject].keys must not contain "submissionStatus"
+    }
+
+    "return a submitted header when the application ID is 222" in {
+      val result = controller.getApplicationHeader(222)(request(222))
+
+      status(result) mustBe OK
+      contentAsJson(result).as[GetApplicationHeaderResponse].applicationHeader.head.submissionStatus mustBe Some("S")
+    }
+
+    "return an empty list when the application ID is 333" in {
+      val result = controller.getApplicationHeader(333)(request(333))
+
+      status(result) mustBe OK
+      contentAsJson(result) mustBe Json.obj("applicationHeader" -> Json.arr())
+    }
+
+    "return 400 when the application ID is empty" in {
+      val result = controller.getApplicationHeader(0)(request(0))
+      status(result) mustBe BAD_REQUEST
+    }
+
+    "return 500 when the application ID ends with 500" in {
+      val result = controller.getApplicationHeader(1500)(request(1500))
+      status(result) mustBe INTERNAL_SERVER_ERROR
+    }
+  }
+
+  "EuVatCandeDataController.getApplicationForSubmission" should {
+    def details(applicationId: Long): SubmissionApplicationDetails = {
+      val result = controller.getApplicationForSubmission(applicationId)(FakeRequest("GET", s"/get-application-for-submission/$applicationId"))
+      status(result) mustBe OK
+      contentAsJson(result).as[GetApplicationForSubmissionResponse].applicationDetails.head
+    }
+
+    "return 2021 dates and a Single Market VRN for application 2021" in {
+      val app = details(2021)
+      app.periodStartDate mustBe Some(LocalDateTime.of(2021, 1, 1, 0, 0))
+      app.periodEndDate mustBe Some(LocalDateTime.of(2021, 3, 30, 23, 59, 59))
+      app.applicantVatRegNumber mustBe Some("GB100000101")
+    }
+
+    "return a helpdesk VRN for application 2022" in {
+      details(2022).applicantVatRegNumber mustBe Some("GB100000102")
+    }
+
+    "return 2020 dates for application 2020" in {
+      val app = details(2020)
+      app.periodStartDate mustBe Some(LocalDateTime.of(2020, 1, 1, 0, 0))
+      app.periodEndDate mustBe Some(LocalDateTime.of(2020, 12, 31, 23, 59, 59))
+    }
+
+    "keep the existing 2011 dates for other applications" in {
+      details(133).periodStartDate mustBe Some(LocalDateTime.of(2011, 6, 1, 0, 0))
     }
   }
 
