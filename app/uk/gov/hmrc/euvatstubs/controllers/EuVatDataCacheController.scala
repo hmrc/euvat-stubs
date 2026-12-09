@@ -34,7 +34,8 @@ class EuVatDataCacheController @Inject() (authorise: AuthAction, cc: ControllerC
                                  regDate: Option[LocalDateTime] = None,
                                  deRegDate: Option[LocalDateTime] = None,
                                  traderName: String = "TestData",
-                                 singleMarketIndicator: Option[Int] = None
+                                 singleMarketIndicator: Option[Int] = None,
+                                 missingTraderIndicator: String = "N"
                                 ): TradersKnownFacts = TradersKnownFacts(
     vatRegNumber           = vrn.toIntOption.getOrElse(0),
     traderName             = traderName,
@@ -47,8 +48,8 @@ class EuVatDataCacheController @Inject() (authorise: AuthAction, cc: ControllerC
     tradeClass             = tradeClass,
     dateOfRegistration     = regDate,
     dateOfDeregistration   = deRegDate,
-    missingTraderIndicator = "N",
-    singleMarketIndicator  = singleMarketIndicator
+    singleMarketIndicator  = singleMarketIndicator,
+    missingTraderIndicator = missingTraderIndicator
   )
 
   def getTraderByVrn(vrn: String): Action[AnyContent] = authorise { implicit request =>
@@ -58,6 +59,8 @@ class EuVatDataCacheController @Inject() (authorise: AuthAction, cc: ControllerC
       knownFactsResponse(vrn, "7020", singleMarketIndicator = Some(1))
     } else if (vrn.endsWith("102")) {
       knownFactsResponse(vrn, "7020", traderName = "helpdeskvrn01", singleMarketIndicator = Some(1))
+    } else if (vrn.endsWith("103")) {
+      knownFactsResponse(vrn, "7020", singleMarketIndicator = Some(1), missingTraderIndicator = "Y") // F7.4(f) missing trader
     } else if (vrn.endsWith("111")) {
       knownFactsResponse(vrn, "1111")
     } else if (vrn.endsWith("999")) {
