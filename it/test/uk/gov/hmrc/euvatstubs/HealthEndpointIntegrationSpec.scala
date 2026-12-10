@@ -19,21 +19,25 @@ package uk.gov.hmrc.euvatstubs
 import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+import org.scalatestplus.mockito.MockitoSugar
 import org.scalatestplus.play.guice.GuiceOneServerPerSuite
 import play.api.Application
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.inject.bind
+import uk.gov.hmrc.euvatstubs.actions.AuthAction
+
 import scala.concurrent.ExecutionContext.Implicits.global
 import uk.gov.hmrc.http.client.HttpClientV2
-import uk.gov.hmrc.http.{StringContextOps, HttpReads, HeaderCarrier}
+import uk.gov.hmrc.http.{HeaderCarrier, HttpReads, StringContextOps}
 import uk.gov.hmrc.http.HttpReads.Implicits.readRaw
 
 class HealthEndpointIntegrationSpec
   extends AnyWordSpec
-     with Matchers
-     with ScalaFutures
-     with IntegrationPatience
-     with GuiceOneServerPerSuite:
+    with Matchers
+    with ScalaFutures
+    with IntegrationPatience
+    with MockitoSugar
+    with GuiceOneServerPerSuite:
 
   private val httpClient = app.injector.instanceOf[HttpClientV2]
   private val baseUrl  = s"http://localhost:$port"
@@ -43,7 +47,11 @@ class HealthEndpointIntegrationSpec
       .disable(classOf[uk.gov.hmrc.mongo.play.PlayMongoModule])
       .overrides(
         bind[uk.gov.hmrc.euvatstubs.repositories.VrnStateRepository]
-          .toInstance(new uk.gov.hmrc.euvatstubs.repositories.VrnStateRepository())
+          .toInstance(
+            new uk.gov.hmrc.euvatstubs.repositories.VrnStateRepository()
+          ),
+        bind[AuthAction]
+          .toInstance(mock[AuthAction])
       )
       .build()
 

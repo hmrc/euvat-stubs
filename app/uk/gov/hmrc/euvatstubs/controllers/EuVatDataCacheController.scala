@@ -19,6 +19,7 @@ package uk.gov.hmrc.euvatstubs.controllers
 import play.api.Logging
 import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
+import uk.gov.hmrc.euvatstubs.actions.AuthAction
 import uk.gov.hmrc.euvatstubs.models.responses.TradersKnownFacts
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 
@@ -26,7 +27,7 @@ import java.time.LocalDateTime
 import javax.inject.{Inject, Singleton}
 
 @Singleton
-class EuVatDataCacheController @Inject() (cc: ControllerComponents) extends BackendController(cc) with Logging:
+class EuVatDataCacheController @Inject() (authorise: AuthAction, cc: ControllerComponents) extends BackendController(cc) with Logging:
 
   private def knownFactsResponse(vrn: String,
                                  tradeClass: String,
@@ -47,7 +48,7 @@ class EuVatDataCacheController @Inject() (cc: ControllerComponents) extends Back
     missingTraderIndicator = "N"
   )
 
-  def getTraderByVrn(vrn: String): Action[AnyContent] = Action { implicit request =>
+  def getTraderByVrn(vrn: String): Action[AnyContent] = authorise { implicit request =>
     logger.info(s"Stub: returning known facts for VRN: $vrn")
 
     val response = if (vrn.endsWith("111")) {
@@ -69,4 +70,48 @@ class EuVatDataCacheController @Inject() (cc: ControllerComponents) extends Back
     }
 
     Ok(Json.toJson(response))
+  }
+
+  def getClientListDownloadStatus(
+    credentialId: String,
+    serviceName: String,
+    gracePeriod: Int = 14400
+  ): Action[AnyContent] = authorise { implicit request =>
+
+    if (credentialId.trim.isEmpty || serviceName.trim.isEmpty) {
+      BadRequest(
+        Json.obj(
+          "error" -> "credentialId and serviceName must be provided"
+        )
+      )
+    } else {
+      request.identifierValue match {
+
+        case "400" =>
+          BadRequest(
+            Json.obj(
+              "error" -> "credentialId and serviceName must be provided"
+            )
+          )
+
+        case "500" =>
+          InternalServerError(
+            Json.obj(
+              "error" -> "Could not map client list download status"
+            )
+          )
+
+        case "InDown" =>
+          Ok(Json.obj("status" -> "-1"))
+
+        case "InProg" =>
+          Ok(Json.obj("status" -> "0"))
+
+        case "Failed" =>
+          Ok(Json.obj("status" -> "2"))
+
+        case _ =>
+          Ok(Json.obj("status" -> "1"))
+      }
+    }
   }

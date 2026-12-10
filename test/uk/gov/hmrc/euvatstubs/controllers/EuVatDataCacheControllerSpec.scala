@@ -16,33 +16,78 @@
 
 package uk.gov.hmrc.euvatstubs.controllers
 
-import org.apache.pekko.actor.ActorSystem
-import org.apache.pekko.stream.Materializer
-import org.scalatestplus.play.*
-import org.scalatestplus.play.guice.GuiceOneAppPerSuite
-import play.api.test.*
-import play.api.test.Helpers.*
+import org.scalatest.concurrent.ScalaFutures
+import org.scalatest.matchers.should.Matchers
+import org.scalatest.wordspec.AnyWordSpec
 import play.api.libs.json.*
-import play.api.inject.guice.GuiceApplicationBuilder
-import play.api.Application
-import uk.gov.hmrc.euvatstubs.models.responses.TradersKnownFacts
+import play.api.mvc.{AnyContent, BodyParser, Request, Result}
+import play.api.test.FakeRequest
+import play.api.test.Helpers.*
+import uk.gov.hmrc.euvatstubs.actions.AuthAction
+import uk.gov.hmrc.euvatstubs.models.requests.AuthenticatedRequest
+import uk.gov.hmrc.http.SessionId
 
-import java.time.LocalDateTime
+import scala.concurrent.{ExecutionContext, Future}
 
-class EuVatDataCacheControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
+class EuVatDataCacheControllerSpec extends AnyWordSpec with Matchers with ScalaFutures {
 
-  implicit val system: ActorSystem = ActorSystem("test")
-  implicit val mat: Materializer = Materializer(system)
+  implicit val ec: ExecutionContext = ExecutionContext.global
 
-  // Prevent the HMRC Mongo module from being initialised during test app startup
-  override def fakeApplication(): Application =
-    GuiceApplicationBuilder()
-      .disable(classOf[uk.gov.hmrc.mongo.play.PlayMongoModule])
-      .build()
+  private val cc = stubControllerComponents()
 
-  val controller = new EuVatDataCacheController(stubControllerComponents())
+  private def fakeAuthAction(
+    identifierValue: String = "123456"
+  ): AuthAction =
+    new AuthAction {
+
+      override def parser: BodyParser[AnyContent] =
+        cc.parsers.defaultBodyParser
+
+      override protected def executionContext: ExecutionContext =
+        ec
+
+      override def invokeBlock[A](
+        request: Request[A],
+        block: AuthenticatedRequest[A] => Future[Result]
+      ): Future[Result] = {
+
+        val authenticatedRequest = AuthenticatedRequest(
+          request,
+          credId          = "cred-123",
+          sessionId       = SessionId("session-123"),
+          identifierName  = "AgentRefNo",
+          identifierValue = identifierValue
+        )
+
+        block(authenticatedRequest)
+      }
+    }
+
+  private def controller(
+    identifierValue: String = "123456"
+  ): EuVatDataCacheController =
+    new EuVatDataCacheController(
+      fakeAuthAction(identifierValue),
+      cc
+    )
+
+  private def callClientListStatus(
+    identifierValue: String = "123456",
+    credentialId: String = "cred-123",
+    serviceName: String = "EUVAT",
+    gracePeriod: Int = 14400
+  ): Future[Result] =
+    controller(identifierValue)
+      .getClientListDownloadStatus(
+        credentialId,
+        serviceName,
+        gracePeriod
+      )(
+        FakeRequest(GET, "/client-list-status")
+      )
 
   "EuVatDataCacheController.getTraderByVrn" should {
+
     val expectedJson = Json.obj(
       "vatRegNumber"           -> 123111,
       "traderName"             -> "TestData",
@@ -59,75 +104,208 @@ class EuVatDataCacheControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
     "return tradeClass 1111 when VRN ends with 111" in {
       val vrn = "123111"
 
-      val fakeRequest = FakeRequest("GET", s"/traders/get-known-facts/$vrn")
-        .withBody(Json.toJson(dummyTrader(vrn)))
+      val fakeRequest = FakeRequest(GET, s"/traders/get-known-facts/$vrn")
 
-      val result = controller.getTraderByVrn(vrn)(fakeRequest)
+      val result = controller().getTraderByVrn(vrn)(fakeRequest)
 
-      status(result) mustBe OK
+      status(result) shouldBe OK
 
       val json = contentAsJson(result)
 
-      json mustBe expectedJson
-      (json \ "tradeClass").as[String] mustBe "1111"
+      json                             shouldBe expectedJson
+      (json \ "tradeClass").as[String] shouldBe "1111"
     }
 
     "return tradeClass 9999 when VRN ends with 999" in {
       val vrn = "123999"
 
-      val fakeRequest = FakeRequest("GET", s"/traders/get-known-facts/$vrn")
-        .withBody(Json.toJson(dummyTrader(vrn)))
+      val fakeRequest = FakeRequest(GET, s"/traders/get-known-facts/$vrn")
 
-      val result = controller.getTraderByVrn(vrn)(fakeRequest)
+      val result = controller().getTraderByVrn(vrn)(fakeRequest)
 
-      status(result) mustBe OK
+      status(result) shouldBe OK
 
       val json = contentAsJson(result)
-      (json \ "tradeClass").as[String] mustBe "9999"
+
+      (json \ "tradeClass").as[String] shouldBe "9999"
     }
 
     "return tradeClass 8888 when VRN ends with 888" in {
       val vrn = "123888"
 
-      val fakeRequest = FakeRequest("GET", s"/traders/get-known-facts/$vrn")
-        .withBody(Json.toJson(dummyTrader(vrn)))
+      val fakeRequest =
+        FakeRequest(GET, s"/traders/get-known-facts/$vrn")
 
-      val result = controller.getTraderByVrn(vrn)(fakeRequest)
+      val result = controller().getTraderByVrn(vrn)(fakeRequest)
 
-      status(result) mustBe OK
+      status(result) shouldBe OK
 
       val json = contentAsJson(result)
-      (json \ "tradeClass").as[String] mustBe "8888"
+
+      (json \ "tradeClass").as[String] shouldBe "8888"
     }
 
     "return tradeClass 7020 for all other VRNs" in {
       val vrn = "123456"
 
-      val fakeRequest = FakeRequest("GET", s"/traders/get-known-facts/$vrn")
-        .withBody(Json.toJson(dummyTrader(vrn)))
+      val fakeRequest =
+        FakeRequest(GET, s"/traders/get-known-facts/$vrn")
 
-      val result = controller.getTraderByVrn(vrn)(fakeRequest)
+      val result = controller().getTraderByVrn(vrn)(fakeRequest)
 
-      status(result) mustBe OK
+      status(result) shouldBe OK
 
       val json = contentAsJson(result)
-      (json \ "tradeClass").as[String] mustBe "7020"
+
+      (json \ "tradeClass").as[String] shouldBe "7020"
     }
   }
 
-  private def dummyTrader(vrn: String): TradersKnownFacts =
-    TradersKnownFacts(
-      vatRegNumber           = vrn.toInt,
-      traderName             = "Test",
-      addressLine1           = "A",
-      addressLine2           = "B",
-      addressLine3           = "C",
-      addressLine4           = "D",
-      addressLine5           = "E",
-      postCode               = "NE3 9TG",
-      tradeClass             = "dummy",
-      dateOfRegistration     = Some(LocalDateTime.now()),
-      dateOfDeregistration   = Some(LocalDateTime.now()),
-      missingTraderIndicator = "N"
-    )
+  "EuVatDataCacheController.getClientListDownloadStatus" should {
+
+    "return status -1 when an update should be initiated" in {
+      val result = callClientListStatus(
+        identifierValue = "InDown"
+      )
+
+      status(result) shouldBe OK
+
+      contentAsJson(result) shouldBe Json.obj(
+        "status" -> "-1"
+      )
+    }
+
+    "return status 0 when an update is in progress" in {
+      val result = callClientListStatus(
+        identifierValue = "InProg"
+      )
+
+      status(result) shouldBe OK
+
+      contentAsJson(result) shouldBe Json.obj(
+        "status" -> "0"
+      )
+    }
+
+    "return status 1 when the last update succeeded" in {
+      val result = callClientListStatus(
+        identifierValue = "123456"
+      )
+
+      status(result) shouldBe OK
+
+      contentAsJson(result) shouldBe Json.obj(
+        "status" -> "1"
+      )
+    }
+
+    "return status 2 when the last update failed" in {
+      val result = callClientListStatus(
+        identifierValue = "Failed"
+      )
+
+      status(result) shouldBe OK
+
+      contentAsJson(result) shouldBe Json.obj(
+        "status" -> "2"
+      )
+    }
+
+    "return 400 when credentialId is empty" in {
+      val result = callClientListStatus(
+        credentialId = ""
+      )
+
+      status(result) shouldBe BAD_REQUEST
+
+      contentAsJson(result) shouldBe Json.obj(
+        "error" -> "credentialId and serviceName must be provided"
+      )
+    }
+
+    "return 400 when serviceName is empty" in {
+      val result = callClientListStatus(
+        serviceName = ""
+      )
+
+      status(result) shouldBe BAD_REQUEST
+
+      contentAsJson(result) shouldBe Json.obj(
+        "error" -> "credentialId and serviceName must be provided"
+      )
+    }
+
+    "return 400 when credentialId contains only whitespace" in {
+      val result = callClientListStatus(
+        credentialId = "   "
+      )
+
+      status(result) shouldBe BAD_REQUEST
+
+      contentAsJson(result) shouldBe Json.obj(
+        "error" -> "credentialId and serviceName must be provided"
+      )
+    }
+
+    "return 400 when serviceName contains only whitespace" in {
+      val result = callClientListStatus(
+        serviceName = "   "
+      )
+
+      status(result) shouldBe BAD_REQUEST
+
+      contentAsJson(result) shouldBe Json.obj(
+        "error" -> "credentialId and serviceName must be provided"
+      )
+    }
+
+    "return 400 when authenticated identifier is 400" in {
+      val result = callClientListStatus(
+        identifierValue = "400"
+      )
+
+      status(result) shouldBe BAD_REQUEST
+
+      contentAsJson(result) shouldBe Json.obj(
+        "error" -> "credentialId and serviceName must be provided"
+      )
+    }
+
+    "return 500 when authenticated identifier is 500" in {
+      val result = callClientListStatus(
+        identifierValue = "500"
+      )
+
+      status(result) shouldBe INTERNAL_SERVER_ERROR
+
+      contentAsJson(result) shouldBe Json.obj(
+        "error" -> "Could not map client list download status"
+      )
+    }
+
+    "return the default status when a custom grace period is provided" in {
+      val result = callClientListStatus(
+        identifierValue = "123456",
+        gracePeriod     = 3600
+      )
+
+      status(result) shouldBe OK
+
+      contentAsJson(result) shouldBe Json.obj(
+        "status" -> "1"
+      )
+    }
+
+    "return the default status when no special identifier matches" in {
+      val result = callClientListStatus(
+        identifierValue = "UNKNOWN"
+      )
+
+      status(result) shouldBe OK
+
+      contentAsJson(result) shouldBe Json.obj(
+        "status" -> "1"
+      )
+    }
+  }
 }
