@@ -38,6 +38,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
     with Logging:
 
   private val nextImportItemNumbers = TrieMap.empty[Long, AtomicInteger]
+  private val submissionCorrelationId = "COR" + ("0" * 41)
 
   def addApplication(vrn: String): Action[AnyContent] = Action { implicit request =>
     logger.info(s"Stub: Creating refund application for vrn: $vrn")
@@ -45,6 +46,9 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
     val response = if (vrn.endsWith("111")) { ApplicationResponse(111, "GB123111", 1) }
     else if (vrn.endsWith("666")) { ApplicationResponse(666, "GB123666", 3) }
     else if (vrn.endsWith("999")) { ApplicationResponse(999, "GB123999", 2) }
+    else if (vrn.endsWith("810")) { ApplicationResponse(810, "GB123456810", 30) }
+    else if (vrn.endsWith("811")) { ApplicationResponse(811, "GB123456811", 30) }
+    else if (vrn.endsWith("812")) { ApplicationResponse(812, "GB123456812", 30) }
     else if (vrn.endsWith("880")) { ApplicationResponse(402, "GB123406", 4) }
     else { ApplicationResponse(660, "GB123100", 6) }
 
@@ -565,7 +569,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
       businessActivityCode2      = Some("6789"),
       businessActivityCode3      = Some("1234"),
       messageId                  = Some("MSG123456"),
-      correlationId              = Some("COR123456"),
+      correlationId              = Some(submissionCorrelationId),
       cipherText                 = Some("stub-cipher-text"),
       encryptionStatus           = Some("N"),
       updateSeqNumber            = 30,
@@ -736,39 +740,48 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
       }
     }
 
-  private def submissionApplicationDetails(applicationId: Long): SubmissionApplicationDetails =
+  private def submissionApplicationDetails(applicationId: Long): SubmissionApplicationDetails = {
+    val scenarioDetails = applicationId match {
+      case 810 => (Some("GB123456810"), Some("LV"), Some("MSG123456"))
+      case 811 => (Some("GB123456811"), Some("ZZ"), Some("MSG123456"))
+      case 812 => (Some("GB123456812"), Some("LV"), None)
+      case _   => (Some("123456789"), Some("LV"), Some("MSG123456"))
+    }
+    val hasRepresentative = !Set(810L, 811L, 812L).contains(applicationId)
+
     SubmissionApplicationDetails(
       applicationId              = applicationId,
-      applicationNumber          = Some("GB123456789012345"),
-      refundingCountryCode       = Some("LV"),
+      applicationNumber          = Some(if (applicationId >= 810 && applicationId <= 812) s"GB123456$applicationId" else "GB123456789012345"),
+      refundingCountryCode       = scenarioDetails._2,
       applicationVersion         = Some(LocalDateTime.of(2009, 2, 1, 0, 0, 0, 0)),
       periodStartDate            = Some(LocalDateTime.of(2011, 6, 1, 0, 0, 0, 0)),
       periodEndDate              = Some(LocalDateTime.of(2011, 10, 31, 23, 59, 59, 999000000)),
-      applicantVatRegNumber      = Some("GB123456789"),
+      applicantVatRegNumber      = scenarioDetails._1,
       applicantEmailAddress      = Some("applicant@example.com"),
       applicantTelephoneNumber   = Some("01952233248"),
-      representativeId           = Some("REP123456"),
-      representativeIdType       = Some("VAT"),
-      representativeCountry      = Some("GB"),
-      representativeEmailAddress = Some("representative@example.com"),
-      representativeTelephoneNum = Some("01952233249"),
+      representativeId           = Option.when(hasRepresentative)("REP123456"),
+      representativeIdType       = Option.when(hasRepresentative)("VAT"),
+      representativeCountry      = Option.when(hasRepresentative)("GB"),
+      representativeEmailAddress = Option.when(hasRepresentative)("representative@example.com"),
+      representativeTelephoneNum = Option.when(hasRepresentative)("01952233249"),
       applicationLanguage        = Some("en"),
       bankAccountOwnerName       = Some("Example Applicant"),
-      bankAccountOwnerType       = Some("B"),
+      bankAccountOwnerType       = Some(if (hasRepresentative) "representative" else "applicant"),
       ibanCode                   = Some("GB29NWBK60161331926819"),
       bicCode                    = Some("NWBKGB2L"),
       bankAccountCurrencyCode    = Some("EUR"),
       businessActivityCode1      = Some("2345"),
       businessActivityCode2      = Some("6789"),
       businessActivityCode3      = Some("1234"),
-      messageId                  = Some("MSG123456"),
-      correlationId              = Some("COR123456"),
+      messageId                  = scenarioDetails._3,
+      correlationId              = Some(submissionCorrelationId),
       cipherText                 = Some("stub-cipher-text"),
-      encryptionStatus           = Some("N"),
+      encryptionStatus           = Some("M"),
       updateSeqNumber            = Some(30),
       applicationStatus          = Some("D"),
       submissionStatus           = Some("S")
     )
+  }
 
   private val submissionImportationDetails: SubmissionImportationDetails = SubmissionImportationDetails(
     itemNumber                  = Some(1),
@@ -800,7 +813,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
     supplierAddressLine1        = Some("2 Purchase Street"),
     supplierAddressLine2        = Some("Riga"),
     supplierAddressLine3        = None,
-    supplierVatNumber           = Some("LV12345678901"),
+    supplierVatNumber           = Some("LV1234567890"),
     supplierTaxIdentifier       = None,
     invoiceDate                 = Some(LocalDateTime.of(2011, 8, 20, 0, 0)),
     invoiceNumber               = Some("INV-0001"),
