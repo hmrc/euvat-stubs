@@ -91,6 +91,20 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       (json \ "applicationNumber").as[String] mustBe "GB123100"
       (json \ "updateSeqNumber").as[Int] mustBe 6
     }
+
+    "create distinct submission-test applications for the documented VRNs" in {
+      Seq(
+        "GB123456810" -> (810, "GB123456810"),
+        "GB123456811" -> (811, "GB123456811"),
+        "GB123456812" -> (812, "GB123456812")
+      ).foreach { case (vrn, (applicationId, applicationNumber)) =>
+        val result = controller.addApplication(vrn)(fakeRequest)
+        val response = contentAsJson(result).as[ApplicationResponse]
+        response.applicationId mustBe applicationId
+        response.applicationNumber mustBe applicationNumber
+        response.updateSeqNumber mustBe 30
+      }
+    }
   }
 
   "EuVatCandeDataController.getApplicationDetails" should {
@@ -1021,6 +1035,54 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
     }
   }
 
+  "EuVatCandeDataController.updateApplicationVersion" should {
+
+    def requestWith(json: JsObject) =
+      FakeRequest("POST", "/rds-cande-proxy/update-application-version")
+        .withJsonBody(json)
+        .withHeaders("Content-Type" -> "application/json")
+
+    val validJson = Json.obj(
+      "applicationId"        -> 133,
+      "updateSequenceNumber" -> 30
+    )
+
+    "return the new sequence number and application version" in {
+      val result = controller.updateApplicationVersion()(requestWith(validJson))
+
+      status(result) mustBe OK
+      (contentAsJson(result) \ "updateSequenceNumber").as[Int] mustBe 31
+      (contentAsJson(result) \ "applicationVersion").as[String] must not be empty
+    }
+
+    "return 500 when the backend failure is simulated" in {
+      val result = controller.updateApplicationVersion()(requestWith(validJson + ("applicationId" -> JsNumber(500))))
+
+      status(result) mustBe INTERNAL_SERVER_ERROR
+    }
+
+    "return 400 when the application ID is invalid" in {
+      val result = controller.updateApplicationVersion()(requestWith(validJson + ("applicationId" -> JsNumber(0))))
+
+      status(result) mustBe BAD_REQUEST
+    }
+
+    "return 400 when a mandatory field is missing" in {
+      val result = controller.updateApplicationVersion()(requestWith(validJson - "updateSequenceNumber"))
+
+      status(result) mustBe BAD_REQUEST
+    }
+
+    "return 400 when no JSON body is provided" in {
+      val fakeRequest = FakeRequest("POST", "/rds-cande-proxy/update-application-version")
+        .withHeaders("Content-Type" -> "application/json")
+
+      val result = controller.updateApplicationVersion()(fakeRequest)
+
+      status(result) mustBe BAD_REQUEST
+    }
+  }
+
   "EuVatCandeDataController.deletePurchase" should {
 
     def requestWith(json: JsObject) =
@@ -1491,6 +1553,7 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       (applicationDetails(0) \ "applicationId").as[Long] mustBe 133L
       (applicationDetails(0) \ "applicationNumber").as[String] mustBe "GB123456789012345"
       (applicationDetails(0) \ "periodStartDate").as[String] mustBe "2011-06-01T00:00:00"
+      (applicationDetails(0) \ "encryptionStatus").as[String] mustBe "M"
       (applicationDetails(0) \ "updateSeqNumber").as[Int] mustBe 30
       (applicationDetails(0) \ "applicationStatus").as[String] mustBe "D"
       (applicationDetails(0) \ "submissionStatus").as[String] mustBe "S"
@@ -1503,7 +1566,7 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
 
       val purchaseDetails = (json \ "purchaseDetails").as[JsArray]
       purchaseDetails.value.map(p => (p \ "itemNumber").as[Int]) mustBe Seq(2, 3)
-      (purchaseDetails(0) \ "supplierVatNumber").as[String] mustBe "LV12345678901"
+      (purchaseDetails(0) \ "supplierVatNumber").as[String] mustBe "LV1234567890"
 
       val attachmentDetails = (json \ "attachmentDetails").as[JsArray]
       attachmentDetails.value must have size 1
@@ -1519,10 +1582,34 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
 
       status(result) mustBe OK
       val response = contentAsJson(result).as[GetApplicationForSubmissionResponse]
-      response.applicationDetails must have size 1
+      response.applicationDetails                               must have size 1
+      response.applicationDetails.head.representativeId     shouldBe Some("REP123456")
+      response.applicationDetails.head.bankAccountOwnerType shouldBe Some("representative")
       response.importationDetails mustBe empty
       response.purchaseDetails mustBe empty
       response.attachmentDetails mustBe empty
+    }
+
+    "return submission fixtures whose applicant VRN matches the authenticated VRN and whose data selects each documented scenario" in {
+      val expected = Seq(
+        (810L, "GB123456810", "LV", Some("MSG123456")),
+        (811L, "GB123456811", "ZZ", Some("MSG123456")),
+        (812L, "GB123456812", "LV", None)
+      )
+
+      expected.foreach { case (applicationId, applicantVrn, refundingCountry, messageId) =>
+        val result = controller.getApplicationForSubmission(applicationId)(
+          FakeRequest("GET", s"/get-application-for-submission/$applicationId")
+        )
+        val application = contentAsJson(result).as[GetApplicationForSubmissionResponse].applicationDetails.head
+
+        application.applicantVatRegNumber       shouldBe Some(applicantVrn)
+        application.refundingCountryCode        shouldBe Some(refundingCountry)
+        application.messageId                   shouldBe messageId
+        application.correlationId.map(_.length) shouldBe Some(44)
+        application.representativeId            shouldBe None
+        application.bankAccountOwnerType        shouldBe Some("applicant")
+      }
     }
 
     "return 400 when the application ID ends with 400" in {

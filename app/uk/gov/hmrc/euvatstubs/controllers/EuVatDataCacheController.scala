@@ -33,7 +33,7 @@ class EuVatDataCacheController @Inject() (cc: ControllerComponents) extends Back
                                  regDate: Option[LocalDateTime] = None,
                                  deRegDate: Option[LocalDateTime] = None
                                 ): TradersKnownFacts = TradersKnownFacts(
-    vatRegNumber           = vrn.toIntOption.getOrElse(0),
+    vatRegNumber           = vrn.toUpperCase.stripPrefix("GB").toIntOption.getOrElse(0),
     traderName             = "TestData",
     addressLine1           = "Line 1",
     addressLine2           = "Line 2",
