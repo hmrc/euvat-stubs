@@ -73,7 +73,7 @@ class EuVatDataCacheControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
     }
 
     "return the numeric VRN when the request contains a GB prefix" in {
-      val result = controller.getTraderByVrn("GB123456810")(FakeRequest("GET", "/traders/get-known-facts/GB123456810"))
+      val result = controller.getTraderByVrn("GB1234810")(FakeRequest("GET", "/traders/get-known-facts/GB1234810"))
 
       status(result) mustBe OK
       (contentAsJson(result) \ "vatRegNumber").as[Int] mustBe 123456810
