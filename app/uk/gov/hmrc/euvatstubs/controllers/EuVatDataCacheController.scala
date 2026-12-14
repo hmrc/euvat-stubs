@@ -80,38 +80,16 @@ class EuVatDataCacheController @Inject() (authorise: AuthAction, cc: ControllerC
 
     if (credentialId.trim.isEmpty || serviceName.trim.isEmpty) {
       BadRequest(
-        Json.obj(
-          "error" -> "credentialId and serviceName must be provided"
-        )
+        Json.obj("error" -> "credentialId and serviceName must be provided")
       )
     } else {
       request.identifierValue match {
-
-        case "400" =>
-          BadRequest(
-            Json.obj(
-              "error" -> "credentialId and serviceName must be provided"
-            )
-          )
-
-        case "500" =>
-          InternalServerError(
-            Json.obj(
-              "error" -> "Could not map client list download status"
-            )
-          )
-
-        case "InDown" =>
-          Ok(Json.obj("status" -> "-1"))
-
-        case "InProg" =>
-          Ok(Json.obj("status" -> "0"))
-
-        case "Failed" =>
-          Ok(Json.obj("status" -> "2"))
-
-        case _ =>
-          Ok(Json.obj("status" -> "1"))
+        case "400"    => BadRequest(Json.obj("error" -> "credentialId and serviceName must be provided"))
+        case "500"    => InternalServerError(Json.obj("error" -> "Could not map client list download status"))
+        case "InDown" => Ok(Json.obj("status" -> "-1"))
+        case "InProg" => Ok(Json.obj("status" -> "0"))
+        case "Failed" => Ok(Json.obj("status" -> "2"))
+        case _        => Ok(Json.obj("status" -> "1"))
       }
     }
   }

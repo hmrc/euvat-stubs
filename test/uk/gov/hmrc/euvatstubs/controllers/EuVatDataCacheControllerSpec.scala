@@ -164,120 +164,76 @@ class EuVatDataCacheControllerSpec extends AnyWordSpec with Matchers with ScalaF
   "EuVatDataCacheController.getClientListDownloadStatus" should {
 
     "return status -1 when an update should be initiated" in {
-      val result = callClientListStatus(
-        identifierValue = "InDown"
-      )
-
+      val result = callClientListStatus(identifierValue = "InDown")
       status(result) shouldBe OK
-
       contentAsJson(result) shouldBe Json.obj(
         "status" -> "-1"
       )
     }
 
     "return status 0 when an update is in progress" in {
-      val result = callClientListStatus(
-        identifierValue = "InProg"
-      )
-
-      status(result) shouldBe OK
-
-      contentAsJson(result) shouldBe Json.obj(
-        "status" -> "0"
-      )
+      val result = callClientListStatus(identifierValue = "InProg")
+      status(result)        shouldBe OK
+      contentAsJson(result) shouldBe Json.obj("status" -> "0")
     }
 
     "return status 1 when the last update succeeded" in {
-      val result = callClientListStatus(
-        identifierValue = "123456"
-      )
-
-      status(result) shouldBe OK
-
-      contentAsJson(result) shouldBe Json.obj(
-        "status" -> "1"
-      )
+      val result = callClientListStatus(identifierValue = "123456")
+      status(result)        shouldBe OK
+      contentAsJson(result) shouldBe Json.obj("status" -> "1")
     }
 
     "return status 2 when the last update failed" in {
-      val result = callClientListStatus(
-        identifierValue = "Failed"
-      )
-
+      val result = callClientListStatus(identifierValue = "Failed")
       status(result) shouldBe OK
-
       contentAsJson(result) shouldBe Json.obj(
         "status" -> "2"
       )
     }
 
     "return 400 when credentialId is empty" in {
-      val result = callClientListStatus(
-        credentialId = ""
-      )
-
+      val result = callClientListStatus(credentialId = "")
       status(result) shouldBe BAD_REQUEST
-
       contentAsJson(result) shouldBe Json.obj(
         "error" -> "credentialId and serviceName must be provided"
       )
     }
 
     "return 400 when serviceName is empty" in {
-      val result = callClientListStatus(
-        serviceName = ""
-      )
-
+      val result = callClientListStatus(serviceName = "")
       status(result) shouldBe BAD_REQUEST
-
       contentAsJson(result) shouldBe Json.obj(
         "error" -> "credentialId and serviceName must be provided"
       )
     }
 
     "return 400 when credentialId contains only whitespace" in {
-      val result = callClientListStatus(
-        credentialId = "   "
-      )
-
+      val result = callClientListStatus(credentialId = "   ")
       status(result) shouldBe BAD_REQUEST
-
       contentAsJson(result) shouldBe Json.obj(
         "error" -> "credentialId and serviceName must be provided"
       )
     }
 
     "return 400 when serviceName contains only whitespace" in {
-      val result = callClientListStatus(
-        serviceName = "   "
-      )
-
+      val result = callClientListStatus(serviceName = "   ")
       status(result) shouldBe BAD_REQUEST
-
       contentAsJson(result) shouldBe Json.obj(
         "error" -> "credentialId and serviceName must be provided"
       )
     }
 
     "return 400 when authenticated identifier is 400" in {
-      val result = callClientListStatus(
-        identifierValue = "400"
-      )
-
+      val result = callClientListStatus(identifierValue = "400")
       status(result) shouldBe BAD_REQUEST
-
       contentAsJson(result) shouldBe Json.obj(
         "error" -> "credentialId and serviceName must be provided"
       )
     }
 
     "return 500 when authenticated identifier is 500" in {
-      val result = callClientListStatus(
-        identifierValue = "500"
-      )
-
+      val result = callClientListStatus(identifierValue = "500")
       status(result) shouldBe INTERNAL_SERVER_ERROR
-
       contentAsJson(result) shouldBe Json.obj(
         "error" -> "Could not map client list download status"
       )
@@ -288,24 +244,15 @@ class EuVatDataCacheControllerSpec extends AnyWordSpec with Matchers with ScalaF
         identifierValue = "123456",
         gracePeriod     = 3600
       )
-
       status(result) shouldBe OK
 
-      contentAsJson(result) shouldBe Json.obj(
-        "status" -> "1"
-      )
+      contentAsJson(result) shouldBe Json.obj("status" -> "1")
     }
 
     "return the default status when no special identifier matches" in {
-      val result = callClientListStatus(
-        identifierValue = "UNKNOWN"
-      )
-
-      status(result) shouldBe OK
-
-      contentAsJson(result) shouldBe Json.obj(
-        "status" -> "1"
-      )
+      val result = callClientListStatus(identifierValue = "UNKNOWN")
+      status(result)        shouldBe OK
+      contentAsJson(result) shouldBe Json.obj("status" -> "1")
     }
   }
 }
