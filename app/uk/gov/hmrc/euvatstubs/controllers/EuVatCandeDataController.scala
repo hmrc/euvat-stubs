@@ -43,9 +43,9 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
     val response = if (vrn.endsWith("111")) { ApplicationResponse(111, "GB123111", 1) }
     else if (vrn.endsWith("666")) { ApplicationResponse(666, "GB123666", 3) }
     else if (vrn.endsWith("999")) { ApplicationResponse(999, "GB123999", 2) }
-    else if (vrn.endsWith("810")) { ApplicationResponse(810, "GB123456810", 30) }
-    else if (vrn.endsWith("811")) { ApplicationResponse(811, "GB123456811", 30) }
-    else if (vrn.endsWith("812")) { ApplicationResponse(812, "GB123456812", 30) }
+    else if (vrn.endsWith("810")) { ApplicationResponse(810, "GB1234810", 30) }
+    else if (vrn.endsWith("811")) { ApplicationResponse(811, "GB1234811", 30) }
+    else if (vrn.endsWith("812")) { ApplicationResponse(812, "GB1234812", 30) }
     else if (vrn.endsWith("880")) { ApplicationResponse(402, "GB123406", 4) }
     else { ApplicationResponse(660, "GB123100", 6) }
 
@@ -750,10 +750,10 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
   private def submissionApplicationDetails(applicationId: Long): SubmissionApplicationDetails = {
     val (periodStartDate, periodEndDate, defaultApplicantVatRegNumber) = submissionPeriodAndVrn(applicationId)
     val scenarioDetails = applicationId match {
-      case 810 => (Some("GB123456810"), Some("LV"), Some("MSG123456"))
-      case 811 => (Some("GB123456811"), Some("ZZ"), Some("MSG123456"))
-      case 812 => (Some("GB123456812"), Some("LV"), None)
-      case _   => (defaultApplicantVatRegNumber, Some("LV"), Some("MSG123456"))
+      case 810 => (Some("GB1234810"), Some("LV"), Some("MSG123456"))
+      case 811 => (Some("GB1234811"), Some("ZZ"), Some("MSG123456"))
+      case 812 => (Some("GB1234812"), Some("LV"), None)
+      case _   => (Some("123456789"), Some("LV"), Some("MSG123456"))
     }
     val hasRepresentative = !Set(810L, 811L, 812L).contains(applicationId)
 
