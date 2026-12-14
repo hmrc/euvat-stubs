@@ -100,9 +100,9 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
 
     "create distinct submission-test applications for the documented VRNs" in {
       Seq(
-        "GB123456810" -> (810, "GB123456810"),
-        "GB123456811" -> (811, "GB123456811"),
-        "GB123456812" -> (812, "GB123456812")
+        "GB1234810" -> (810, "GB1234810"),
+        "GB1234811" -> (811, "GB1234811"),
+        "GB1234812" -> (812, "GB1234812")
       ).foreach { case (vrn, (applicationId, applicationNumber)) =>
         val result = controller.addApplication(vrn)(fakeRequest)
         val response = contentAsJson(result).as[ApplicationResponse]
@@ -1557,9 +1557,9 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
 
     "return submission fixtures whose applicant VRN matches the authenticated VRN and whose data selects each documented scenario" in {
       val expected = Seq(
-        (810L, "GB123456810", "LV", Some("MSG123456")),
-        (811L, "GB123456811", "ZZ", Some("MSG123456")),
-        (812L, "GB123456812", "LV", None)
+        (810L, "GB1234810", "LV", Some("MSG123456")),
+        (811L, "GB1234811", "ZZ", Some("MSG123456")),
+        (812L, "GB1234812", "LV", None)
       )
 
       expected.foreach { case (applicationId, applicantVrn, refundingCountry, messageId) =>
