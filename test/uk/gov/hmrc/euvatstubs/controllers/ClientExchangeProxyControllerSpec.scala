@@ -31,7 +31,7 @@ class ClientExchangeProxyControllerSpec extends PlaySpec {
 
   "ClientExchangeProxyController.getClientList" should {
     "return process wait times as XML" in {
-      val result = controller.getClientList("credential-123", "agent-456")(
+      val result = controller.getClientList("EUVAT", "credential-123", "agent-456")(
         FakeRequest("GET", "/client-exchange-proxy/EUVAT/credential-123/agent-456/clientlist")
       )
 

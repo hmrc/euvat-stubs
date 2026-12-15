@@ -31,7 +31,7 @@ class ClientExchangeProxyController @Inject() (cc: ControllerComponents) extends
       |  <BusinessServiceInterval>2000</BusinessServiceInterval>
       |</gwe:AsynchronousProcessWaitTime>""".stripMargin
 
-  def getClientList(credentialId: String, agentId: String): Action[AnyContent] = Action { implicit request =>
+  def getClientList(serviceName: String, credentialId: String, agentId: String): Action[AnyContent] = Action { implicit request =>
     logger.info(s"Stub: returning client list process wait times for credential $credentialId and agent $agentId")
     Ok(processWaitTimes).as("application/xml")
   }
