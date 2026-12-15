@@ -36,7 +36,7 @@ class EuVatDataCacheController @Inject() (cc: ControllerComponents) extends Back
                                  singleMarketIndicator: Option[Int] = None,
                                  missingTraderIndicator: String = "N"
                                 ): TradersKnownFacts = TradersKnownFacts(
-    vatRegNumber           = vrn.toIntOption.getOrElse(0),
+    vatRegNumber           = vrn.toUpperCase.stripPrefix("GB").toIntOption.getOrElse(0),
     traderName             = traderName,
     addressLine1           = "Line 1",
     addressLine2           = "Line 2",
