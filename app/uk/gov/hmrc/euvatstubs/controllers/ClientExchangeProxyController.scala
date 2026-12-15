@@ -25,13 +25,18 @@ import javax.inject.{Inject, Singleton}
 @Singleton
 class ClientExchangeProxyController @Inject() (cc: ControllerComponents) extends BackendController(cc) with Logging:
 
-  private val processWaitTimes =
-    """<gwe:AsynchronousProcessWaitTime xmlns:gwe="gwe" browserInterval="8000">
-      |  <BusinessServiceInterval>1000</BusinessServiceInterval>
-      |  <BusinessServiceInterval>2000</BusinessServiceInterval>
-      |</gwe:AsynchronousProcessWaitTime>""".stripMargin
+  private val processWaitTimesStart = """<gwe:AsynchronousProcessWaitTime xmlns:gwe="gwe" browserInterval="8000">"""
+  private val businessServiceIntervals = Seq(
+    "  <BusinessServiceInterval>1000</BusinessServiceInterval>",
+    "  <BusinessServiceInterval>2000</BusinessServiceInterval>"
+  )
+  private val processWaitTimesEnd = "</gwe:AsynchronousProcessWaitTime>"
+
+  private def processWaitTimes(agentId: String): String =
+    val intervals = if (agentId == "12345") Seq.empty else businessServiceIntervals
+    (Seq(processWaitTimesStart) ++ intervals :+ processWaitTimesEnd).mkString("\n")
 
   def getClientList(serviceName: String, credentialId: String, agentId: String): Action[AnyContent] = Action { implicit request =>
     logger.info(s"Stub: returning client list process wait times for credential $credentialId and agent $agentId")
-    Ok(processWaitTimes).as("application/xml")
+    Ok(processWaitTimes(agentId)).as("application/xml")
   }

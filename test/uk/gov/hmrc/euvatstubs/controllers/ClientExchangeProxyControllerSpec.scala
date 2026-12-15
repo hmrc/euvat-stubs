@@ -32,7 +32,7 @@ class ClientExchangeProxyControllerSpec extends PlaySpec {
   "ClientExchangeProxyController.getClientList" should {
     "return process wait times as XML" in {
       val result = controller.getClientList("EUVAT", "credential-123", "agent-456")(
-        FakeRequest("GET", "/client-exchange-proxy/EUVAT/credential-123/agent-456/clientlist")
+        FakeRequest("GET", "/EUVAT/credential-123/agent-456/clientlist")
       )
 
       status(result) mustBe OK
@@ -40,6 +40,16 @@ class ClientExchangeProxyControllerSpec extends PlaySpec {
       contentAsString(result) must include("""browserInterval="8000"""")
       contentAsString(result) must include("<BusinessServiceInterval>1000</BusinessServiceInterval>")
       contentAsString(result) must include("<BusinessServiceInterval>2000</BusinessServiceInterval>")
+    }
+    "omit business service intervals for agent 12345" in {
+      val result = controller.getClientList("EUVAT", "credential-123", "12345")(
+        FakeRequest("GET", "/EUVAT/credential-123/12345/clientlist")
+      )
+
+      status(result) mustBe OK
+      contentType(result) mustBe Some("application/xml")
+      contentAsString(result) must include("""browserInterval="8000"""")
+      contentAsString(result) must not include "BusinessServiceInterval"
     }
   }
 }
