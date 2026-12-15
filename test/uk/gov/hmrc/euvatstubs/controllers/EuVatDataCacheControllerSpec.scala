@@ -76,7 +76,7 @@ class EuVatDataCacheControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
       val result = controller.getTraderByVrn("GB1234810")(FakeRequest("GET", "/traders/get-known-facts/GB1234810"))
 
       status(result) mustBe OK
-      (contentAsJson(result) \ "vatRegNumber").as[Int] mustBe 123456810
+      (contentAsJson(result) \ "vatRegNumber").as[Int] mustBe 1234810
     }
 
     "return tradeClass 9999 when VRN ends with 999" in {
