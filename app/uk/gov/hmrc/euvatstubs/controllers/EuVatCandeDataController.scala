@@ -836,7 +836,9 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
     7405L -> ("100000101", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, false), // (b) no purchases or imports
     7406L -> ("100000101", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), Some("S"), true), // (c) already submitted
     7408L -> ("100000102", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true), // (e) help desk trader
-    7409L -> ("100000103", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true) // (f) missing trader
+    7409L -> ("100000103", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true), // (f) missing trader
+    7410L -> ("100000101", LocalDateTime.of(2021, 3, 1, 0, 0), LocalDateTime.of(2021, 2, 1, 0, 0), None, true), // (a) start after end
+    7411L -> ("123456789", LocalDateTime.of(2020, 1, 1, 0, 0), LocalDateTime.of(2021, 1, 1, 0, 0), None, true) // (a) Exempt GB, end 01/01/2021
   )
 
   private def finalValidationResponse(applicationId: Long): Option[GetApplicationForSubmissionResponse] =
