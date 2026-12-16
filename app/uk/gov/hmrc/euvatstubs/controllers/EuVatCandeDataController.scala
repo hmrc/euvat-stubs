@@ -868,3 +868,32 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
         Ok(Json.toJson(UpdateSubmissionSuccessResponse(newSequenceNumber)))
     }
   }
+
+  private def applicationHeader(applicationId: Long, submissionStatus: Option[String]): ApplicationHeader =
+    ApplicationHeader(
+      applicationId        = applicationId,
+      applicationNumber    = Some("1"),
+      refundingCountryCode = Some("BG"),
+      periodStartDate      = Some(LocalDateTime.of(2020, 1, 1, 0, 0)),
+      periodEndDate        = Some(LocalDateTime.of(2020, 12, 31, 23, 59, 59)),
+      applicationStatus    = Some("D"),
+      submissionStatus     = submissionStatus,
+      applicationVersion   = Some(LocalDateTime.of(2026, 12, 1, 10, 0)),
+      updateSequenceNumber = Some(16)
+    )
+
+  def getApplicationHeader(applicationId: Long): Action[AnyContent] = Action { _ =>
+    logger.info(s"Stub: returning application header for applicationId: $applicationId")
+
+    if (applicationId <= 0) BadRequest(s"Invalid applicationId: $applicationId")
+    else if (applicationId % 1000 == 500) InternalServerError("Simulated database connectivity failure")
+    else {
+      val headers =
+        applicationId match {
+          case 222 => applicationHeader(applicationId, Some("S")) // already submitted
+          case _   => applicationHeader(applicationId, None) // draft - not yet submitted
+        }
+
+      Ok(Json.toJson(GetApplicationHeaderResponse(headers)))
+    }
+  }
