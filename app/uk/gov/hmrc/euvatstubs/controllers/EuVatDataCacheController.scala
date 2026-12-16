@@ -77,13 +77,10 @@ class EuVatDataCacheController @Inject() (authorise: AuthAction, cc: ControllerC
     serviceName: String,
     gracePeriod: Int = 14400
   ): Action[AnyContent] = authorise { implicit request =>
-
     if (credentialId.trim.isEmpty || serviceName.trim.isEmpty) {
-      BadRequest(
-        Json.obj("error" -> "credentialId and serviceName must be provided")
-      )
+      BadRequest(Json.obj("error" -> "credentialId and serviceName must be provided"))
     } else {
-      request.identifierValue match {
+      credentialId match {
         case "400"    => BadRequest(Json.obj("error" -> "credentialId and serviceName must be provided"))
         case "500"    => InternalServerError(Json.obj("error" -> "Could not map client list download status"))
         case "InDown" => Ok(Json.obj("status" -> "-1"))
