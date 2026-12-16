@@ -18,24 +18,21 @@ package uk.gov.hmrc.euvatstubs.controllers
 
 import play.api.Logging
 import play.api.libs.json.{JsValue, Json}
-import play.api.mvc.{Action, AnyContent, ControllerComponents, Result}
+import play.api.mvc.{Action, AnyContent, ControllerComponents}
+import uk.gov.hmrc.euvatstubs.models.{Attachment, LatestApplication, PurchaseImport}
 import uk.gov.hmrc.euvatstubs.models.requests.*
 import uk.gov.hmrc.euvatstubs.models.responses.*
-import uk.gov.hmrc.euvatstubs.models.{Attachment, LatestApplication, PurchaseImport}
-import uk.gov.hmrc.euvatstubs.repositories.VrnStateRepository
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 
 import java.time.LocalDateTime
-import javax.inject.{Inject, Singleton}
-import scala.concurrent.{ExecutionContext, Future}
-import scala.collection.concurrent.TrieMap
 import java.util.concurrent.atomic.AtomicInteger
+import javax.inject.{Inject, Singleton}
+import scala.collection.concurrent.TrieMap
+import scala.concurrent.Future
 import scala.util.control.NonFatal
 
 @Singleton
-class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepository: VrnStateRepository)(implicit ec: ExecutionContext)
-    extends BackendController(cc)
-    with Logging:
+class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends BackendController(cc) with Logging:
 
   private val nextImportItemNumbers = TrieMap.empty[Long, AtomicInteger]
 
@@ -52,114 +49,67 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
     Ok(Json.toJson(response))
   }
 
-  private def latestApplicationResponse(): LatestApplicationResponse = LatestApplicationResponse(
+  private def latestApplicationResponse: LatestApplicationResponse = LatestApplicationResponse(
     applications = List(
       LatestApplication(
-        applicationId        = 404,
+        applicationId        = 200,
         refundingCountryCode = "LV",
-        periodStartDate      = LocalDateTime.of(2026, 2, 1, 0, 0),
+        periodStartDate      = LocalDateTime.of(2026, 1, 1, 0, 0),
         periodEndDate        = LocalDateTime.of(2026, 5, 31, 23, 59),
-        applicationNumber    = "GB0000000000000404",
+        applicationNumber    = "GB0000000000000123",
         applicationStatus    = Some("D"),
+        submissionStatus     = None,
+        applicationVersion   = LocalDateTime.of(2026, 4, 22, 0, 0, 0, 0)
+      ),
+      LatestApplication(
+        applicationId        = 201,
+        refundingCountryCode = "IT",
+        periodStartDate      = LocalDateTime.of(2026, 2, 1, 0, 0),
+        periodEndDate        = LocalDateTime.of(2026, 6, 30, 23, 59),
+        applicationNumber    = "GB0000000000000345",
+        applicationStatus    = None,
+        submissionStatus     = Some("S"),
+        applicationVersion   = LocalDateTime.of(2026, 4, 22, 0, 0, 0, 0)
+      ),
+      LatestApplication(
+        applicationId        = 202,
+        refundingCountryCode = "SE",
+        periodStartDate      = LocalDateTime.of(2026, 3, 1, 0, 0),
+        periodEndDate        = LocalDateTime.of(2026, 7, 31, 23, 59),
+        applicationNumber    = "GB0000000000000567",
+        applicationStatus    = Some("A"),
+        submissionStatus     = None,
+        applicationVersion   = LocalDateTime.of(2026, 4, 22, 0, 0, 0, 0)
+      ),
+      LatestApplication(
+        applicationId        = 204,
+        refundingCountryCode = "FI",
+        periodStartDate      = LocalDateTime.of(2026, 4, 1, 0, 0),
+        periodEndDate        = LocalDateTime.of(2026, 8, 31, 23, 59),
+        applicationNumber    = "GB0000000000000789",
+        applicationStatus    = Some("A"),
         submissionStatus     = Some("S"),
         applicationVersion   = LocalDateTime.of(2026, 4, 22, 0, 0, 0, 0)
       )
     ),
-    totalApplication = 1
+    totalApplication = 4
   )
 
   def getLatestApplications: Action[AnyContent] = Action.async { implicit request =>
     logger.info("Stub: returning latest Applications")
-    val body = request.body.asJson
-
-    def mapVrnToSim(v: String): String = v match {
-      case "111111115"               => "SIM-5XX"
-      case "999900003"               => "SIM-DUP" // Duplicate found, returns record with one or more total applications
-      case "222222222" | "333333333" => "SIM-OK" // No duplicate, returns no record with zero total application
-      case "444444444"               => "SIM-4XX"
-      case "555555555"               => "SIM-STATE"
-      case other                     => other
-    }
-
-    val responseOpt = body.flatMap { json =>
-      val applicantOpt: Option[String] = (json \ "applicantVatRegNumber")
-        .asOpt[String]
-        .orElse((json \ "applicantVatRegNumber").asOpt[Long].map(_.toString))
-      applicantOpt.map { applicant =>
-        val sim = mapVrnToSim(applicant)
-        logger.info(s"Stub: applicantVatRegNumber=$applicant mappedTo=$sim")
-
-        sim match {
-          case "SIM-5XX"   => Future.successful(Left(InternalServerError("simulated 5xx")))
-          case "SIM-4XX"   => Future.successful(Left(BadRequest("simulated 4xx")))
-          case "SIM-OK"    => Future.successful(Right(LatestApplicationResponse(Nil, 0)))
-          case "SIM-STATE" =>
-            // Use persistent counter: increment then decide based on previous value
-            vrnStateRepository.incrementAndGet(applicant).map { newCount =>
-              val oldCount = newCount - 1
-              val idx = oldCount % 3
-              if (idx < 2) {
-                Right(LatestApplicationResponse(Nil, 0))
-              } else {
-                val app = LatestApplication(
-                  applicationId        = 1L,
-                  refundingCountryCode = (json \ "refundingCountry").asOpt[String].getOrElse("LV"),
-                  periodStartDate      = LocalDateTime.of(2024, 1, 1, 0, 0),
-                  periodEndDate        = LocalDateTime.of(2024, 12, 31, 23, 59),
-                  applicationNumber    = f"GB-DUP-STATE-$newCount%04d",
-                  applicationStatus    = Some("D"),
-                  submissionStatus     = None,
-                  applicationVersion   = LocalDateTime.now()
-                )
-                Right(LatestApplicationResponse(List(app), 1))
-              }
-            }
-          case "SIM-DUP" =>
-            val app = LatestApplication(
-              applicationId        = 1L,
-              refundingCountryCode = (json \ "refundingCountry").asOpt[String].getOrElse("LV"),
-              periodStartDate      = LocalDateTime.of(2026, 1, 1, 0, 0),
-              periodEndDate        = LocalDateTime.of(2026, 12, 31, 23, 59),
-              applicationNumber    = "GB-DUP-0001",
-              applicationStatus    = Some("D"),
-              submissionStatus     = None,
-              applicationVersion   = LocalDateTime.now()
-            )
-            Future.successful(Right(LatestApplicationResponse(List(app), 1)))
-          case _ =>
-            val countryOpt = (json \ "refundingCountry").asOpt[String]
-            val startDateOpt = (json \ "startDate").asOpt[String]
-            val endDateOpt = (json \ "endDate").asOpt[String]
-            val baseApps = latestApplicationResponse().applications
-
-            val filtered = (countryOpt, startDateOpt, endDateOpt) match {
-              case (Some(country), Some(sd), Some(ed)) if sd.nonEmpty && ed.nonEmpty =>
-                try {
-                  val reqStart = LocalDateTime.parse(sd.take(19))
-                  val reqEnd = LocalDateTime.parse(ed.take(19))
-                  baseApps.filter { app =>
-                    app.refundingCountryCode == country &&
-                    !app.periodStartDate.isAfter(reqEnd) &&
-                    !app.periodEndDate.isBefore(reqStart)
-                  }
-                } catch {
-                  case NonFatal(_) => baseApps
-                }
-              case (Some(country), _, _) => baseApps.filter(_.refundingCountryCode == country)
-              case _                     => baseApps
-            }
-            Future.successful(Right(LatestApplicationResponse(filtered, 0)))
+    request.body.asJson.flatMap(_.asOpt[LatestApplicationRequest]) match {
+      case None => Future.successful(BadRequest("Invalid or missing request body"))
+      case Some(req) =>
+        req.applicantVatRegNumber match {
+          case "444444444" => Future.successful(BadRequest("simulated 4xx"))
+          case "111111115" => Future.successful(InternalServerError("simulated 5xx"))
+          case "999900003" => // Duplicate found, returns record with one or more total applications
+            Future.successful(Ok(Json.toJson(LatestApplicationResponse(latestApplicationResponse.applications.takeRight(1), 1))))
+          case "222222222" | "333333333" => // No duplicate, returns no record with zero total application
+            Future.successful(Ok(Json.toJson(LatestApplicationResponse(Nil, 0))))
+          case "555555555" => Future.successful(Ok(Json.toJson(LatestApplicationResponse(latestApplicationResponse.applications.take(1), 1))))
+          case _           => Future.successful(Ok(Json.toJson(latestApplicationResponse)))
         }
-      }
-    }
-
-    responseOpt match {
-      case Some(futureEither) =>
-        futureEither.flatMap {
-          case Left(err: Result) => Future.successful(err)
-          case Right(r)          => Future.successful(Ok(Json.toJson(r)))
-        }
-      case None => Future.successful(BadRequest("applicantVatRegNumber is missing or empty"))
     }
   }
 
