@@ -26,7 +26,7 @@ import javax.inject.{Inject, Singleton}
 @Singleton
 class AgentClientListController @Inject() (cc: ControllerComponents) extends BackendController(cc):
 
-  private val clients: List[AgentClient] = List.tabulate(21) { index =>
+  private val clients: List[AgentClient] = List.tabulate(100) { index =>
     val number = index + 1
     if (number == 1) {
       AgentClient(Some("Example Ltd"), "012345678", Some("reference"))
@@ -44,6 +44,6 @@ class AgentClientListController @Inject() (cc: ControllerComponents) extends Bac
       BadRequest(Json.obj("error" -> "start must be non-negative and count must be positive"))
     } else {
       val page = clients.slice(start, start + count)
-      Ok(Json.toJson(AgentClientList(page, clients.size)))
+      Ok(Json.toJson(AgentClientList(page, count)))
     }
   }
