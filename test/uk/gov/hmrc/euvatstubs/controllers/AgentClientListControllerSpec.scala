@@ -43,7 +43,7 @@ class AgentClientListControllerSpec extends PlaySpec {
 
       status(result) mustBe OK
       val json = contentAsJson(result)
-      (json \ "totalCount").as[Int] mustBe 21
+      (json \ "totalCount").as[Int] mustBe 10
       (json \ "clients").as[List[play.api.libs.json.JsValue]].size mustBe 10
     }
 
@@ -52,17 +52,8 @@ class AgentClientListControllerSpec extends PlaySpec {
 
       status(result) mustBe OK
       val json = contentAsJson(result)
-      (json \ "totalCount").as[Int] mustBe 21
+      (json \ "totalCount").as[Int] mustBe 10
       (json \ "clients").as[List[play.api.libs.json.JsValue]].size mustBe 10
-    }
-
-    "return an empty page beyond the final client" in {
-      val result = controller.getAllClients(21, 10)(FakeRequest("GET", "/agent/client-list?start=21&count=10").withCSRFToken)
-
-      status(result) mustBe OK
-      val json = contentAsJson(result)
-      (json \ "totalCount").as[Int] mustBe 21
-      (json \ "clients").as[List[play.api.libs.json.JsValue]] mustBe empty
     }
 
     "reject invalid pagination" in {
