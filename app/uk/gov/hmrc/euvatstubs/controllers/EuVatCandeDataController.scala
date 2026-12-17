@@ -582,8 +582,27 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
 
     if (applicationId % 1000 == 400) BadRequest("Simulated invalid application request")
     else if (applicationId % 1000 == 500) InternalServerError("Simulated database connectivity failure")
+    else if (applicationId == 777) Ok(Json.toJson(ApplicationDetailsResponse(List(submittedApplicationDetails(applicationId)))))
+    else if (applicationId == 778)
+      Ok(
+        Json.toJson(ApplicationDetailsResponse(List(submittedApplicationDetails(applicationId).copy(bankAccountOwnerType = Some("representative")))))
+      )
     else Ok(Json.toJson(ApplicationDetailsResponse(List(applicationDetails(applicationId)))))
   }
+
+  private def submittedApplicationDetails(applicationId: Long): ApplicationDetails =
+    applicationDetails(applicationId).copy(
+      applicationNumber        = Some("XI0000000001437940"),
+      refundingCountryCode     = Some("EE"),
+      applicantTelephoneNumber = None,
+      businessActivityCode2    = None,
+      businessActivityCode3    = None,
+      bankAccountOwnerType     = Some("applicant"),
+      bankAccountOwnerName     = Some("Joe bloggs"),
+      ibanCode                 = Some("******************6819"),
+      bicCode                  = Some("*******L25B"),
+      bankAccountCurrencyCode  = Some("GBP")
+    )
 
   private val getAttachmentDetailsResponse: GetAttachmentDetailsResponse = GetAttachmentDetailsResponse(
     attachmentNumber     = 11,

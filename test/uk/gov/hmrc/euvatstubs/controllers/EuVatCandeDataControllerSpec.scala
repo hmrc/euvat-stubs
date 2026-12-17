@@ -144,6 +144,43 @@ class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
 
       status(result) mustBe INTERNAL_SERVER_ERROR
     }
+
+    "must return submitted-style application details with masked bank details for applicationId 777" in {
+      val result = controller.getApplicationDetails(777L)(FakeRequest())
+
+      status(result) mustBe OK
+
+      val details = contentAsJson(result).as[ApplicationDetailsResponse].applicationDetails.head
+      details.applicationId mustBe 777L
+      details.ibanCode mustBe Some("******************6819")
+      details.bicCode mustBe Some("*******L25B")
+      details.bankAccountOwnerType mustBe Some("applicant")
+      details.applicantTelephoneNumber mustBe None
+      details.businessActivityCode2 mustBe None
+      details.businessActivityCode3 mustBe None
+    }
+
+    "must return a representative account holder for applicationId 778" in {
+      val result = controller.getApplicationDetails(778L)(FakeRequest())
+
+      status(result) mustBe OK
+
+      val details = contentAsJson(result).as[ApplicationDetailsResponse].applicationDetails.head
+      details.applicationId mustBe 778L
+      details.bankAccountOwnerType mustBe Some("representative")
+      details.ibanCode mustBe Some("******************6819")
+    }
+
+    "must still return the default application details for other applicationIds" in {
+      val result = controller.getApplicationDetails(123L)(FakeRequest())
+
+      status(result) mustBe OK
+
+      val details = contentAsJson(result).as[ApplicationDetailsResponse].applicationDetails.head
+      details.applicationId mustBe 123L
+      details.ibanCode mustBe Some("GB29NWBK60161331926819")
+      details.bankAccountOwnerType mustBe Some("B")
+    }
   }
 
   "EuVatCandeDataController.getLatestApplications" should {
