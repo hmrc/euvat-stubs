@@ -66,7 +66,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
         refundingCountryCode = "IT",
         periodStartDate      = LocalDateTime.of(2026, 2, 1, 0, 0),
         periodEndDate        = LocalDateTime.of(2026, 6, 30, 23, 59),
-        applicationNumber    = "GB0000000000000345",
+        applicationNumber    = "GB0000000000000567",
         applicationStatus    = None,
         submissionStatus     = Some("S"),
         applicationVersion   = LocalDateTime.of(2026, 4, 22, 0, 0, 0, 0)
@@ -108,7 +108,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
           case "222222222" | "333333333" => // No duplicate, returns no record with zero total application
             Future.successful(Ok(Json.toJson(LatestApplicationResponse(Nil, 0))))
           case "555555555" => Future.successful(Ok(Json.toJson(LatestApplicationResponse(latestApplicationResponse.applications.take(1), 1))))
-          case _           => Future.successful(Ok(Json.toJson(latestApplicationResponse)))
+          case _           => Future.successful(Ok(Json.toJson(LatestApplicationResponse(latestApplicationResponse.applications, 0))))
         }
     }
   }
