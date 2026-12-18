@@ -116,6 +116,13 @@ class EuVatDataCacheControllerSpec extends AnyWordSpec with Matchers with ScalaF
       (json \ "tradeClass").as[String] shouldBe "1111"
     }
 
+    "return the numeric VRN when the request contains a GB prefix" in {
+      val result = controller.getTraderByVrn("GB1234810")(FakeRequest("GET", "/traders/get-known-facts/GB1234810"))
+
+      status(result) mustBe OK
+      (contentAsJson(result) \ "vatRegNumber").as[Int] mustBe 1234810
+    }
+
     "return tradeClass 9999 when VRN ends with 999" in {
       val vrn = "123999"
 
@@ -158,6 +165,32 @@ class EuVatDataCacheControllerSpec extends AnyWordSpec with Matchers with ScalaF
       val json = contentAsJson(result)
 
       (json \ "tradeClass").as[String] shouldBe "7020"
+    }
+
+    "return singleMarketIndicator 1 when VRN ends with 101" in {
+      val vrn = "100000101"
+      val result = controller.getTraderByVrn(vrn)(FakeRequest("GET", s"/traders/get-known-facts/$vrn"))
+
+      status(result) mustBe OK
+      (contentAsJson(result) \ "singleMarketIndicator").as[Int] mustBe 1
+      (contentAsJson(result) \ "traderName").as[String] mustBe "TestData"
+    }
+
+    "return a helpdesk trader name when VRN ends with 102" in {
+      val vrn = "100000102"
+      val result = controller.getTraderByVrn(vrn)(FakeRequest("GET", s"/traders/get-known-facts/$vrn"))
+
+      status(result) mustBe OK
+      (contentAsJson(result) \ "traderName").as[String] mustBe "helpdeskvrn01"
+      (contentAsJson(result) \ "singleMarketIndicator").as[Int] mustBe 1
+    }
+
+    "not return singleMarketIndicator for other VRNs" in {
+      val vrn = "123456789"
+      val result = controller.getTraderByVrn(vrn)(FakeRequest("GET", s"/traders/get-known-facts/$vrn"))
+
+      status(result) mustBe OK
+      (contentAsJson(result) \ "singleMarketIndicator").toOption mustBe None
     }
   }
 
