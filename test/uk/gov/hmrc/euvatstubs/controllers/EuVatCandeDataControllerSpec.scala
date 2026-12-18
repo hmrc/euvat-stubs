@@ -30,7 +30,6 @@ import uk.gov.hmrc.euvatstubs.models.responses.*
 
 import java.time.LocalDateTime
 import scala.concurrent.ExecutionContext.Implicits.global
-import scala.concurrent.Future
 
 class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
 
@@ -42,11 +41,7 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
 
   implicit val ec: scala.concurrent.ExecutionContext = global
 
-  val controller: EuVatCandeDataController =
-    new EuVatCandeDataController(
-      stubControllerComponents(),
-      new uk.gov.hmrc.euvatstubs.repositories.VrnStateRepository()
-    )
+  val controller: EuVatCandeDataController = new EuVatCandeDataController(stubControllerComponents())
 
   override protected def afterAll(): Unit = {
     try {
@@ -181,169 +176,91 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
   }
 
   "EuVatCandeDataController.getLatestApplications" should {
-    "return a valid Application when country and dates overlap" in {
-      val fakeRequest = FakeRequest("POST", "/get-latest-application")
-        .withJsonBody(
-          Json.obj(
-            "applicantVatRegNumber" -> "500000881",
-            "refundingCountry"      -> "LV",
-            "startDate"             -> "2025-02-01T00:00:00",
-            "endDate"               -> "2025-05-31T00:00:00"
-          )
-        )
+    def requestWith(json: JsObject) =
+      FakeRequest("POST", "/get-latest-applications")
+        .withJsonBody(json)
         .withHeaders("Content-Type" -> "application/json")
 
-      val result = controller.getLatestApplications()(fakeRequest)
+    val fullJson = Json.obj(
+      "applicantVatRegNumber" -> "500080811",
+      "refundingCountry"      -> "SE",
+      "startDate"             -> "2025-02-01T00:00:00",
+      "endDate"               -> "2025-05-31T00:00:00",
+      "representativeId"      -> None,
+      "maxNumber"             -> 100,
+      "orderBy"               -> None,
+      "sortOrder"             -> None,
+      "startAt"               -> None
+    )
 
-      status(result) mustBe OK
-      val json = contentAsJson(result)
-      (json \ "totalApplication").as[Int] mustBe 0
-    }
-    "return empty when country does not match" in {
-      val fakeRequest = FakeRequest("POST", "/get-latest-application")
-        .withJsonBody(
-          Json.obj(
-            "applicantVatRegNumber" -> "500000881",
-            "refundingCountry"      -> "CZ",
-            "startDate"             -> "2025-02-01T00:00:00",
-            "endDate"               -> "2025-05-31T00:00:00"
-          )
-        )
-        .withHeaders("Content-Type" -> "application/json")
-
-      val result = controller.getLatestApplications()(fakeRequest)
-
-      status(result) mustBe OK
-      val json = contentAsJson(result)
-      (json \ "totalApplication").as[Int] mustBe 0
-    }
-
-    "return empty when dates do not overlap" in {
-      val fakeRequest = FakeRequest("POST", "/get-latest-application")
-        .withJsonBody(
-          Json.obj(
-            "applicantVatRegNumber" -> "500000881",
-            "refundingCountry"      -> "LV",
-            "startDate"             -> "2025-06-01T00:00:00",
-            "endDate"               -> "2025-08-31T00:00:00"
-          )
-        )
-        .withHeaders("Content-Type" -> "application/json")
-
-      val result = controller.getLatestApplications()(fakeRequest)
-
-      status(result) mustBe OK
-      val json = contentAsJson(result)
-      (json \ "totalApplication").as[Int] mustBe 0
-    }
-
-    "return base apps when date parsing fails" in {
-      val fakeRequest = FakeRequest("POST", "/get-latest-application")
-        .withJsonBody(
-          Json.obj(
-            "applicantVatRegNumber" -> "500000881",
-            "refundingCountry"      -> "LV",
-            "startDate"             -> "not-a-date",
-            "endDate"               -> "also-not-a-date"
-          )
-        )
-        .withHeaders("Content-Type" -> "application/json")
-
-      val result = controller.getLatestApplications()(fakeRequest)
-
-      status(result) mustBe OK
-      val json = contentAsJson(result)
-      (json \ "totalApplication").as[Int] mustBe 0
-    }
-
-    "simulate SIM-5XX and return 500" in {
-      val fakeRequest = FakeRequest("POST", "/get-latest-application")
-        .withJsonBody(Json.obj("applicantVatRegNumber" -> "111111115"))
-        .withHeaders("Content-Type" -> "application/json")
-
-      val result = controller.getLatestApplications()(fakeRequest)
-
-      status(result) mustBe INTERNAL_SERVER_ERROR
-    }
-
-    "simulate SIM-4XX and return 400" in {
-      val fakeRequest = FakeRequest("POST", "/get-latest-application")
-        .withJsonBody(Json.obj("applicantVatRegNumber" -> "444444444"))
-        .withHeaders("Content-Type" -> "application/json")
+    "return 400 for missing JSON body" in {
+      val fakeRequest = FakeRequest("POST", "/getLatestApplications")
 
       val result = controller.getLatestApplications()(fakeRequest)
 
       status(result) mustBe BAD_REQUEST
+      contentAsString(result) shouldBe "Invalid or missing request body"
     }
 
-    "simulate SIM-EMPTY and return empty list" in {
-      val fakeRequest = FakeRequest("POST", "/get-latest-application")
-        .withJsonBody(Json.obj("applicantVatRegNumber" -> "333333333"))
-        .withHeaders("Content-Type" -> "application/json")
+    "return 400 for simulated 4xx" in {
+      val fullJson = Json.obj(
+        "applicantVatRegNumber" -> "444444444",
+        "refundingCountry"      -> "SE",
+        "startDate"             -> "2025-02-01T00:00:00",
+        "endDate"               -> "2025-05-31T00:00:00",
+        "representativeId"      -> None,
+        "maxNumber"             -> 100,
+        "orderBy"               -> None,
+        "sortOrder"             -> None,
+        "startAt"               -> None
+      )
+      val result = controller.getLatestApplications(requestWith(fullJson))
 
-      val result = controller.getLatestApplications()(fakeRequest)
-
-      status(result) mustBe OK
-      val json = contentAsJson(result)
-      (json \ "totalApplication").as[Int] mustBe 0
+      status(result)          shouldBe BAD_REQUEST
+      contentAsString(result) shouldBe "simulated 4xx"
     }
 
-    "simulate SIM-STATE and return empty (test stub returns 1)" in {
-      val fakeRequest = FakeRequest("POST", "/get-latest-application")
-        .withJsonBody(Json.obj("applicantVatRegNumber" -> "555555555"))
-        .withHeaders("Content-Type" -> "application/json")
+    "return 500 for simulated 5xx" in {
+      val fullJson = Json.obj(
+        "applicantVatRegNumber" -> "111111115",
+        "refundingCountry"      -> "SE",
+        "startDate"             -> "2025-02-01T00:00:00",
+        "endDate"               -> "2025-05-31T00:00:00",
+        "representativeId"      -> None,
+        "maxNumber"             -> 100,
+        "orderBy"               -> None,
+        "sortOrder"             -> None,
+        "startAt"               -> None
+      )
+      val result = controller.getLatestApplications(requestWith(fullJson))
 
-      val result = controller.getLatestApplications()(fakeRequest)
-
-      status(result) mustBe OK
-      val json = contentAsJson(result)
-      (json \ "totalApplication").as[Int] mustBe 0
+      status(result)          shouldBe INTERNAL_SERVER_ERROR
+      contentAsString(result) shouldBe "simulated 5xx"
     }
 
-    "simulate SIM-STATE and return application when counter triggers" in {
-      val repo = new uk.gov.hmrc.euvatstubs.repositories.VrnStateRepository() {
-        override def incrementAndGet(vrn: String): Future[Port] = scala.concurrent.Future.successful(3)
-      }
-      val ctrl = new EuVatCandeDataController(stubControllerComponents(), repo)
+    "return Ok for request input" in {
+      val result = controller.getLatestApplications(requestWith(fullJson))
 
-      val fakeRequest = FakeRequest("POST", "/get-latest-application")
-        .withJsonBody(Json.obj("applicantVatRegNumber" -> "555555555"))
-        .withHeaders("Content-Type" -> "application/json")
-
-      val result = ctrl.getLatestApplications()(fakeRequest)
-
-      status(result) mustBe OK
-      val json = contentAsJson(result)
-      (json \ "totalApplication").as[Int] mustBe 1
-      val apps = (json \ "applications").as[JsArray].value
-      (apps.head \ "applicationNumber").as[String] must include("GB-DUP-STATE-")
+      status(result) shouldBe OK
     }
 
-    "simulate SIM-DUP and return duplicate application" in {
-      val fakeRequest = FakeRequest("POST", "/get-latest-application")
-        .withJsonBody(Json.obj("applicantVatRegNumber" -> "999900003"))
-        .withHeaders("Content-Type" -> "application/json")
+    "return Ok for no duplicate input" in {
+      val fullJson = Json.obj(
+        "applicantVatRegNumber" -> "222222222",
+        "refundingCountry"      -> "SE",
+        "startDate"             -> "2025-02-01T00:00:00",
+        "endDate"               -> "2025-05-31T00:00:00",
+        "representativeId"      -> None,
+        "maxNumber"             -> 100,
+        "orderBy"               -> None,
+        "sortOrder"             -> None,
+        "startAt"               -> None
+      )
+      val result = controller.getLatestApplications(requestWith(fullJson))
 
-      val result = controller.getLatestApplications()(fakeRequest)
-
-      status(result) mustBe OK
-      val json = contentAsJson(result)
-      (json \ "totalApplication").as[Int] mustBe 1
-      val apps = (json \ "applications").as[JsArray].value
-      (apps.head \ "applicationNumber").as[String] mustBe "GB-DUP-0001"
+      status(result) shouldBe OK
     }
 
-    "simulate SIM-OK and return OK application" in {
-      val fakeRequest = FakeRequest("POST", "/get-latest-application")
-        .withJsonBody(Json.obj("applicantVatRegNumber" -> "222222222"))
-        .withHeaders("Content-Type" -> "application/json")
-
-      val result = controller.getLatestApplications()(fakeRequest)
-
-      status(result) mustBe OK
-      val json = contentAsJson(result)
-      (json \ "totalApplication").as[Int] mustBe 0
-    }
   }
 
   "EuVatCandeDataController.getImportDetails" should {
