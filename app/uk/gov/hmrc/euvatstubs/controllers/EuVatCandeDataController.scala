@@ -393,7 +393,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents, vrnStateRepo
     itemType                    = "P",
     goodsDescriptionCategory    = "1",
     goodsDescriptionSubCategory = Some("1.2"),
-    currencyCode                = "DE",
+    currencyCode                = "EUR",
     taxableAmount               = 333,
     vatAmount                   = 222,
     deductibleVatAmount         = 111.11
