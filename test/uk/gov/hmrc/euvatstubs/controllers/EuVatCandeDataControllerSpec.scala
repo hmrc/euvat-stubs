@@ -18,9 +18,9 @@ package uk.gov.hmrc.euvatstubs.controllers
 
 import org.apache.pekko.actor.ActorSystem
 import org.apache.pekko.stream.Materializer
+import org.scalatest.BeforeAndAfterAll
 import org.scalatest.matchers.should.Matchers.shouldBe
 import org.scalatestplus.play.*
-import org.scalatestplus.play.guice.GuiceOneAppPerSuite
 import play.api.libs.json.*
 import play.api.mvc.Request
 import play.api.test.*
@@ -31,15 +31,25 @@ import uk.gov.hmrc.euvatstubs.models.responses.*
 import java.time.LocalDateTime
 import scala.concurrent.ExecutionContext.Implicits.global
 
-class EuVatCandeDataControllerSpec extends PlaySpec with GuiceOneAppPerSuite {
+class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
 
-  implicit val system: ActorSystem = ActorSystem("test")
-  implicit val mat: Materializer = Materializer(system)
+  implicit val system: ActorSystem =
+    ActorSystem("EuVatCandeDataControllerSpec")
 
-  // Use the test stub repository (see test/.../repositories/VrnStateRepository.scala)
+  implicit val mat: Materializer =
+    Materializer(system)
+
   implicit val ec: scala.concurrent.ExecutionContext = global
 
   val controller: EuVatCandeDataController = new EuVatCandeDataController(stubControllerComponents())
+
+  override protected def afterAll(): Unit = {
+    try {
+      system.terminate()
+    } finally {
+      super.afterAll()
+    }
+  }
 
   "EuVatCandeDataController.addApplication" should {
     val fakeRequest = FakeRequest("POST", s"/create-application")
