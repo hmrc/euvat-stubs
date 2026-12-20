@@ -867,3 +867,18 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
         Ok(Json.toJson(UpdateSubmissionSuccessResponse(newSequenceNumber)))
     }
   }
+
+  def amendApplication: Action[AnyContent] = Action { implicit request =>
+    logger.info("Stub: amendApplication called")
+
+    request.body.asJson.flatMap(_.asOpt[AmendApplicationRequest]) match {
+      case None => BadRequest("Invalid or missing request body")
+      case Some(req) if req.applicationId % 1000 == 400 => BadRequest("Simulated invalid application request")
+      case Some(req) if req.applicationId % 1000 == 500 => InternalServerError("Simulated database connectivity failure")
+      case Some(req) =>
+        // mimic cloneApplication: new application id, amendment starts at update sequence number 1
+        val newApplicationId = req.applicationId + 1
+        logger.info(s"Stub amendApplication: applicationId=${req.applicationId}, newApplicationId=$newApplicationId")
+        Ok(Json.toJson(AmendApplicationResponse(newApplicationId = newApplicationId, newUpdateSequenceNum = 1)))
+    }
+  }
