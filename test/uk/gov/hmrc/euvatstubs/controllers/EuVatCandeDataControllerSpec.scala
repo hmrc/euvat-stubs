@@ -100,9 +100,9 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
 
     "create distinct submission-test applications for the documented VRNs" in {
       Seq(
-        "GB1234810" -> (810, "GB1234810"),
-        "GB1234811" -> (811, "GB1234811"),
-        "GB1234812" -> (812, "GB1234812")
+        "999900001" -> (810, "GB1234810"),
+        "999900107" -> (811, "GB1234811"),
+        "999900108" -> (812, "GB1234812")
       ).foreach { case (vrn, (applicationId, applicationNumber)) =>
         val result = controller.addApplication(vrn)(fakeRequest)
         val response = contentAsJson(result).as[ApplicationResponse]
@@ -1557,9 +1557,9 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
 
     "return submission fixtures whose applicant VRN matches the authenticated VRN and whose data selects each documented scenario" in {
       val expected = Seq(
-        (810L, "GB1234810", "LV", Some("MSG123456")),
-        (811L, "GB1234811", "ZZ", Some("MSG123456")),
-        (812L, "GB1234812", "LV", None)
+        (810L, "999900001", "LV", Some("MSG123456")),
+        (811L, "999900107", "ZZ", Some("MSG123456")),
+        (812L, "999900108", "LV", None)
       )
 
       expected.foreach { case (applicationId, applicantVrn, refundingCountry, messageId) =>
@@ -1726,6 +1726,13 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
       val result = controller.getApplicationForSubmission(applicationId)(FakeRequest("GET", s"/get-application-for-submission/$applicationId"))
       status(result) mustBe OK
       contentAsJson(result).as[GetApplicationForSubmissionResponse].applicationDetails.head
+    }
+
+    "return the happy-path final-validation submission for application 810" in {
+      val happyPath = details(810)
+      happyPath.applicantVatRegNumber mustBe Some("999900001")
+      happyPath.periodStartDate mustBe Some(LocalDateTime.of(2021, 1, 1, 0, 0))
+      happyPath.periodEndDate mustBe Some(LocalDateTime.of(2021, 3, 30, 0, 0))
     }
 
     "return 2021 dates and a Single Market VRN for application 2021" in {

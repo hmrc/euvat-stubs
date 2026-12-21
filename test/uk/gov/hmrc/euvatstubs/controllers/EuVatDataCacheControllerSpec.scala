@@ -116,10 +116,12 @@ class EuVatDataCacheControllerSpec extends AnyWordSpec with Matchers with ScalaF
       (json \ "tradeClass").as[String] shouldBe "1111"
     }
 
-    "return the numeric VRN when the request contains a GB prefix" in {
-      val result = controller().getTraderByVrn("GB1234810")(FakeRequest("GET", "/traders/get-known-facts/GB1234810"))
-      status(result)                                   shouldBe OK
-      (contentAsJson(result) \ "vatRegNumber").as[Int] shouldBe 1234810
+    "return the numeric VRN and Single Market indicator for the happy-path submission VRN" in {
+      val result = controller().getTraderByVrn("999900001")(FakeRequest("GET", "/traders/get-known-facts/999900001"))
+
+      status(result)                                            shouldBe OK
+      (contentAsJson(result) \ "vatRegNumber").as[Int]          shouldBe 999900001
+      (contentAsJson(result) \ "singleMarketIndicator").as[Int] shouldBe 1
     }
 
     "return tradeClass 9999 when VRN ends with 999" in {

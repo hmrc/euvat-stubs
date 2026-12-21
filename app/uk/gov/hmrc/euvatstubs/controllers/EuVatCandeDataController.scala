@@ -40,12 +40,13 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
   def addApplication(vrn: String): Action[AnyContent] = Action { implicit request =>
     logger.info(s"Stub: Creating refund application for vrn: $vrn")
 
+    val submissionVrn = vrn.toUpperCase.stripPrefix("GB")
     val response = if (vrn.endsWith("111")) { ApplicationResponse(111, "GB123111", 1) }
     else if (vrn.endsWith("666")) { ApplicationResponse(666, "GB123666", 3) }
     else if (vrn.endsWith("999")) { ApplicationResponse(999, "GB123999", 2) }
-    else if (vrn.endsWith("810")) { ApplicationResponse(810, "GB1234810", 30) }
-    else if (vrn.endsWith("811")) { ApplicationResponse(811, "GB1234811", 30) }
-    else if (vrn.endsWith("812")) { ApplicationResponse(812, "GB1234812", 30) }
+    else if (submissionVrn == "999900001") { ApplicationResponse(810, "GB1234810", 30) }
+    else if (submissionVrn == "999900107") { ApplicationResponse(811, "GB1234811", 30) }
+    else if (submissionVrn == "999900108") { ApplicationResponse(812, "GB1234812", 30) }
     else if (vrn.endsWith("880")) { ApplicationResponse(402, "GB123406", 4) }
     else { ApplicationResponse(660, "GB123100", 6) }
 
@@ -750,16 +751,16 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
   private def submissionApplicationDetails(applicationId: Long): SubmissionApplicationDetails = {
     val (periodStartDate, periodEndDate, defaultApplicantVatRegNumber) = submissionPeriodAndVrn(applicationId)
     val scenarioDetails = applicationId match {
-      case 810 => (Some("GB1234810"), Some("LV"), Some("MSG123456"))
-      case 811 => (Some("GB1234811"), Some("ZZ"), Some("MSG123456"))
-      case 812 => (Some("GB1234812"), Some("LV"), None)
-      case _   => (Some("123456789"), Some("LV"), Some("MSG123456"))
+      case 810 => (Some("999900001"), Some("LV"), Some("MSG123456"))
+      case 811 => (Some("999900107"), Some("ZZ"), Some("MSG123456"))
+      case 812 => (Some("999900108"), Some("LV"), None)
+      case _   => (defaultApplicantVatRegNumber, Some("LV"), Some("MSG123456"))
     }
     val hasRepresentative = !Set(810L, 811L, 812L).contains(applicationId)
 
     SubmissionApplicationDetails(
       applicationId              = applicationId,
-      applicationNumber          = Some(if (applicationId >= 810 && applicationId <= 812) s"GB123456$applicationId" else "GB123456789012345"),
+      applicationNumber          = Some(if (applicationId >= 810 && applicationId <= 812) s"GB1234$applicationId" else "GB123456789012345"),
       refundingCountryCode       = scenarioDetails._2,
       applicationVersion         = Some(LocalDateTime.of(2009, 2, 1, 0, 0, 0, 0)),
       periodStartDate            = periodStartDate,
@@ -840,8 +841,9 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
     fileContent      = Some(stubPdfBase64)
   )
 
-  // F7.4 Final Validation test data - IDs 7401 to 7409 (see EuVatDataCacheController for VRN endings 101, 102, 103)
+  // F7.4 Final Validation test data - IDs 810 and 7401 to 7411 (see EuVatDataCacheController for VRN fixtures)
   private val finalValidationScenarios: Map[Long, (String, LocalDateTime, LocalDateTime, Option[String], Boolean)] = Map(
+    810L  -> ("999900001", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true), // all checks pass
     7401L -> ("100000101", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true), // all checks pass
     7402L -> ("100000101", LocalDateTime.of(2020, 12, 31, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true), // (a) Single Market date
     7403L -> ("123456789", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true), // (a) not Single Market
