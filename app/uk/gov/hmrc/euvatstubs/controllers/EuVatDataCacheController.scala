@@ -55,7 +55,7 @@ class EuVatDataCacheController @Inject() (authorise: AuthAction, cc: ControllerC
   def getTraderByVrn(vrn: String): Action[AnyContent] = authorise { implicit request =>
     logger.info(s"Stub: returning known facts for VRN: $vrn")
 
-    val response = if (vrn.endsWith("101")) {
+    val response = if (vrn.endsWith("101") || vrn.toUpperCase.stripPrefix("GB") == "999900001") {
       knownFactsResponse(vrn, "7020", singleMarketIndicator = Some(1))
     } else if (vrn.endsWith("102")) {
       knownFactsResponse(vrn, "7020", traderName = "helpdeskvrn01", singleMarketIndicator = Some(1))
