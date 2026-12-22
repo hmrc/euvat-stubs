@@ -19,9 +19,9 @@ package uk.gov.hmrc.euvatstubs.controllers
 import play.api.Logging
 import play.api.libs.json.{JsValue, Json}
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
-import uk.gov.hmrc.euvatstubs.models.{Attachment, LatestApplication, PurchaseImport}
 import uk.gov.hmrc.euvatstubs.models.requests.*
 import uk.gov.hmrc.euvatstubs.models.responses.*
+import uk.gov.hmrc.euvatstubs.models.{Attachment, LatestApplication, PurchaseImport}
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 
 import java.time.LocalDateTime
@@ -54,7 +54,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
       LatestApplication(
         applicationId        = 200,
         refundingCountryCode = "LV",
-        periodStartDate      = LocalDateTime.of(2026, 1, 1, 0, 0),
+        periodStartDate      = LocalDateTime.of(2025, 2, 1, 0, 0),
         periodEndDate        = LocalDateTime.of(2026, 5, 31, 23, 59),
         applicationNumber    = "GB0000000000000123",
         applicationStatus    = Some("D"),
@@ -63,20 +63,30 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
       ),
       LatestApplication(
         applicationId        = 201,
-        refundingCountryCode = "IT",
+        refundingCountryCode = "EE",
+        periodStartDate      = LocalDateTime.of(2025, 6, 1, 0, 0),
+        periodEndDate        = LocalDateTime.of(2026, 8, 31, 23, 59),
+        applicationNumber    = "GB0000000000000123",
+        applicationStatus    = Some("D"),
+        submissionStatus     = None,
+        applicationVersion   = LocalDateTime.of(2026, 4, 22, 0, 0, 0, 0)
+      ),
+      LatestApplication(
+        applicationId        = 202,
+        refundingCountryCode = "MC",
         periodStartDate      = LocalDateTime.of(2026, 2, 1, 0, 0),
-        periodEndDate        = LocalDateTime.of(2026, 6, 30, 23, 59),
-        applicationNumber    = "GB0000000000000567",
+        periodEndDate        = LocalDateTime.of(2026, 3, 31, 23, 59),
+        applicationNumber    = "XI0000000001568048",
         applicationStatus    = None,
         submissionStatus     = Some("S"),
         applicationVersion   = LocalDateTime.of(2026, 4, 22, 0, 0, 0, 0)
       ),
       LatestApplication(
-        applicationId        = 202,
-        refundingCountryCode = "SE",
-        periodStartDate      = LocalDateTime.of(2026, 3, 1, 0, 0),
-        periodEndDate        = LocalDateTime.of(2026, 7, 31, 23, 59),
-        applicationNumber    = "GB0000000000000567",
+        applicationId        = 203,
+        refundingCountryCode = "MC",
+        periodStartDate      = LocalDateTime.of(2026, 2, 1, 0, 0),
+        periodEndDate        = LocalDateTime.of(2026, 3, 31, 23, 59),
+        applicationNumber    = "XI0000000001568048",
         applicationStatus    = Some("A"),
         submissionStatus     = None,
         applicationVersion   = LocalDateTime.of(2026, 4, 22, 0, 0, 0, 0)
@@ -84,9 +94,29 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
       LatestApplication(
         applicationId        = 204,
         refundingCountryCode = "FI",
-        periodStartDate      = LocalDateTime.of(2026, 4, 1, 0, 0),
-        periodEndDate        = LocalDateTime.of(2026, 8, 31, 23, 59),
-        applicationNumber    = "GB0000000000000789",
+        periodStartDate      = LocalDateTime.of(2024, 1, 1, 0, 0),
+        periodEndDate        = LocalDateTime.of(2024, 3, 31, 23, 59),
+        applicationNumber    = "GB0000000000000108",
+        applicationStatus    = Some("A"),
+        submissionStatus     = Some("S"),
+        applicationVersion   = LocalDateTime.of(2026, 4, 22, 0, 0, 0, 0)
+      ),
+      LatestApplication(
+        applicationId        = 205,
+        refundingCountryCode = "IT",
+        periodStartDate      = LocalDateTime.of(2024, 1, 1, 0, 0),
+        periodEndDate        = LocalDateTime.of(2024, 3, 31, 23, 59),
+        applicationNumber    = "GB0000000000000103",
+        applicationStatus    = Some("A"),
+        submissionStatus     = Some("S"),
+        applicationVersion   = LocalDateTime.of(2026, 4, 22, 0, 0, 0, 0)
+      ),
+      LatestApplication(
+        applicationId        = 206,
+        refundingCountryCode = "CZ",
+        periodStartDate      = LocalDateTime.of(2024, 1, 1, 0, 0),
+        periodEndDate        = LocalDateTime.of(2024, 3, 31, 23, 59),
+        applicationNumber    = "GB0000000000000104",
         applicationStatus    = Some("A"),
         submissionStatus     = Some("S"),
         applicationVersion   = LocalDateTime.of(2026, 4, 22, 0, 0, 0, 0)
