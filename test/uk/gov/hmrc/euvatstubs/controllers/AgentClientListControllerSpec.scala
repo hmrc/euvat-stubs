@@ -30,7 +30,7 @@ import uk.gov.hmrc.auth.core.{AuthConnector, MissingBearerToken}
 import uk.gov.hmrc.auth.core.authorise.Predicate
 import uk.gov.hmrc.auth.core.retrieve.Retrieval
 import uk.gov.hmrc.euvatstubs.models.responses.AgentClientList
-import uk.gov.hmrc.http.HeaderCarrier
+import uk.gov.hmrc.http.{HeaderCarrier, UnauthorizedException}
 
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -40,26 +40,38 @@ class AgentClientListControllerSpec extends PlaySpec {
   implicit val mat: Materializer = Materializer(system)
 
   private val credentialsByToken = Map(
-    "Bearer token-empty" -> "no-clients",
-    "Bearer token-fewer" -> "fewer-clients",
-    "Bearer token-exact" -> "exact-clients",
-    "Bearer token-many"  -> "many-clients",
+    "Bearer token-empty" -> "cred001",
+    "Bearer token-fewer" -> "cred002",
+    "Bearer token-exact" -> "cred003",
+    "Bearer token-many"  -> "cred004",
     "Bearer token-other" -> "unknown"
   )
 
   private val authConnector = new AuthConnector {
+    private def authResponse(credentialId: Option[String]) = Json.obj(
+      "affinityGroup" -> "Agent",
+      "allEnrolments" -> Json.arr(
+        Json.obj(
+          "key"         -> "HMCE-VAT-AGNT",
+          "state"       -> "Activated",
+          "identifiers" -> Json.arr(Json.obj("key" -> "AgentRefNo", "value" -> "agent-123"))
+        )
+      ),
+      "optionalCredentials" -> credentialId.map(id => Json.obj("providerId" -> id, "providerType" -> "GovernmentGateway"))
+    )
+
     override def authorise[A](predicate: Predicate, retrieval: Retrieval[A])(implicit
       hc: HeaderCarrier,
       ec: ExecutionContext
     ): Future[A] =
       if (hc.authorization.exists(_.value == "Bearer token-no-credentials")) {
-        Future.fromTry(retrieval.reads.reads(Json.obj()).asEither.left.map(errors => new IllegalArgumentException(errors.toString)).toTry)
+        Future.fromTry(retrieval.reads.reads(authResponse(None)).asEither.left.map(errors => new IllegalArgumentException(errors.toString)).toTry)
       } else
         hc.authorization.flatMap(auth => credentialsByToken.get(auth.value)) match {
           case Some(credentialId) =>
             Future.fromTry(
               retrieval.reads
-                .reads(Json.obj("optionalCredentials" -> Json.obj("providerId" -> credentialId, "providerType" -> "GovernmentGateway")))
+                .reads(authResponse(Some(credentialId)))
                 .asEither
                 .left
                 .map(errors => new IllegalArgumentException(errors.toString))
@@ -76,7 +88,7 @@ class AgentClientListControllerSpec extends PlaySpec {
       .build()
 
   private def request(path: String, token: String = "token-other") =
-    FakeRequest("GET", s"/euvat-stubs$path").withHeaders("Authorization" -> s"Bearer $token").withCSRFToken
+    FakeRequest("GET", s"/euvat-stubs$path").withHeaders("Authorization" -> s"Bearer $token", "X-Session-ID" -> "session-test").withCSRFToken
 
   "AgentClientListController.getAllClients" should {
     "return the default first page" in {
@@ -143,9 +155,13 @@ class AgentClientListControllerSpec extends PlaySpec {
     }
 
     "reject missing and invalid tokens" in {
-      status(route(application, FakeRequest("GET", "/euvat-stubs/agent/client-list").withCSRFToken).get) mustBe UNAUTHORIZED
+      status(
+        route(application, FakeRequest("GET", "/euvat-stubs/agent/client-list").withHeaders("X-Session-ID" -> "session-test").withCSRFToken).get
+      ) mustBe UNAUTHORIZED
       status(route(application, request("/agent/client-list", "invalid")).get) mustBe UNAUTHORIZED
-      status(route(application, request("/agent/client-list", "token-no-credentials")).get) mustBe FORBIDDEN
+      intercept[UnauthorizedException] {
+        status(route(application, request("/agent/client-list", "token-no-credentials")).get)
+      }
     }
 
     "bind the real auth connector" in {

@@ -18,6 +18,7 @@ package uk.gov.hmrc.euvatstubs.controllers
 
 import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
+import uk.gov.hmrc.euvatstubs.actions.AuthAction
 import uk.gov.hmrc.euvatstubs.models.responses.{AgentClient, AgentClientList}
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 
@@ -47,11 +48,11 @@ class AgentClientListController @Inject() (cc: ControllerComponents, authorise: 
       Future.successful(BadRequest(Json.obj("error" -> "start must be non-negative and count must be positive")))
     } else {
       val selectedClients = request.credId match {
-        case Some("cred001") => clients.take(0) // no-clients
-        case Some("cred002") => clients.take(5) // fewer-clients
-        case Some("cred003") => clients.take(10) // exact-clients
-        case Some("cred004") => clients.take(30) // many-clients
-        case _               => clients // other scenarios
+        case "cred001" => clients.take(0) // no-clients
+        case "cred002" => clients.take(5) // fewer-clients
+        case "cred003" => clients.take(10) // exact-clients
+        case "cred004" => clients.take(30) // many-clients
+        case _         => clients // other scenarios
       }
       val page = selectedClients.drop(start).take(count)
       Future.successful(Ok(Json.toJson(AgentClientList(page, selectedClients.size))))

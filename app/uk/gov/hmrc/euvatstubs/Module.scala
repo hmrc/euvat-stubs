@@ -18,8 +18,6 @@ package uk.gov.hmrc.euvatstubs
 
 import play.api.{Configuration, Environment}
 import play.api.inject.{Binding, Module as AppModule}
-import uk.gov.hmrc.auth.core.AuthConnector
-import uk.gov.hmrc.play.bootstrap.auth.DefaultAuthConnector
 import uk.gov.hmrc.euvatstubs.actions.{AuthAction, DefaultAuthAction}
 
 import java.time.Clock
@@ -30,9 +28,6 @@ class Module extends AppModule:
     environment: Environment,
     configuration: Configuration
   ): Seq[Binding[_]] =
-    bind[AuthConnector].to[DefaultAuthConnector] ::
-      bind[Clock].toInstance(Clock.systemDefaultZone) :: // inject if current time needs to be controlled in unit tests
-      Nil
     Seq(
       bind[Clock].toInstance(Clock.systemDefaultZone),
       bind[AuthAction].to[DefaultAuthAction]
