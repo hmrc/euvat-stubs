@@ -65,6 +65,8 @@ class EuVatDataCacheController @Inject() (authorise: AuthAction, cc: ControllerC
       knownFactsResponse(vrn, "4444", Some(LocalDateTime.of(2026, 5, 1, 0, 0, 0, 0)), Some(LocalDateTime.of(2026, 7, 31, 23, 59, 59, 999999999)))
     } else if (vrn.endsWith("777")) {
       knownFactsResponse(vrn, "7777", Some(LocalDateTime.of(2020, 1, 1, 0, 0, 0, 0)), Some(LocalDateTime.of(2099, 12, 31, 23, 59, 59, 999999999)))
+    } else if (vrn.endsWith("123")){
+      knownFactsResponse(vrn, "7020", Some(LocalDateTime.of(2025, 1, 1, 0, 0, 0, 0))).copy(traderName = "Acme Trading Ltd")
     } else {
       knownFactsResponse(vrn, "7020", Some(LocalDateTime.of(2025, 1, 1, 0, 0, 0, 0)))
     }
