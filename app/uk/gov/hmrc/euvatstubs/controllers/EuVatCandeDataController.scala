@@ -120,10 +120,20 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
         applicationStatus    = Some("A"),
         submissionStatus     = Some("S"),
         applicationVersion   = LocalDateTime.of(2026, 4, 22, 0, 0, 0, 0)
+      ),
+      LatestApplication(
+        applicationId        = 207,
+        refundingCountryCode = "DE",
+        periodStartDate      = LocalDateTime.of(2024, 1, 1, 0, 0),
+        periodEndDate        = LocalDateTime.of(2024, 3, 31, 23, 59),
+        applicationNumber    = "GB0000000000000108",
+        applicationStatus    = Some("A"),
+        submissionStatus     = Some("S"),
+        applicationVersion   = LocalDateTime.of(2026, 4, 22, 0, 0, 0, 0)
       )
-    ),
-    totalApplication = 4
-  )
+    )
+  ),
+    totalApplication = 8
 
   def getLatestApplications: Action[AnyContent] = Action.async { implicit request =>
     logger.info("Stub: returning latest Applications")
