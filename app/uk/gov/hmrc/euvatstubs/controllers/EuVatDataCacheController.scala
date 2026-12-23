@@ -99,4 +99,17 @@ class EuVatDataCacheController @Inject() (authorise: AuthAction, cc: ControllerC
         case _        => Ok(Json.obj("status" -> "1"))
       }
     }
+
+    def hasClient(credentialId: String, vrn: String): Action[AnyContent] = authorise { implicit request =>
+      if (credentialId.trim.isEmpty || vrn.trim.isEmpty) {
+        BadRequest(Json.obj("error" -> "credentialId and vrn must be provided"))
+      } else if (vrn.endsWith("500")) {
+        InternalServerError(Json.obj("error" -> "Failed to check client authorisation"))
+      } else {
+        val exists = !vrn.endsWith("404")
+        logger.info(s"Stub: hasClient for VRN: $vrn returning exists: $exists")
+        Ok(Json.obj("exists" -> exists))
+      }
+    }
+
   }

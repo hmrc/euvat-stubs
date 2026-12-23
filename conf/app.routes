@@ -32,4 +32,4 @@ GET        /get-submission-datetime/:applicationId                            uk
 GET        /get-application-header/:applicationId                             uk.gov.hmrc.euvatstubs.controllers.EuVatCandeDataController.getApplicationHeader(applicationId: Long)
 PUT        /update-success-response                                           uk.gov.hmrc.euvatstubs.controllers.EuVatCandeDataController.updateSubmissionSuccess()
 GET        /client-list-status                                                uk.gov.hmrc.euvatstubs.controllers.EuVatDataCacheController.getClientListDownloadStatus(credentialId: String, serviceName: String, gracePeriod: Int = 14400)
-
+GET        /agents/has-client                                                 uk.gov.hmrc.euvatstubs.controllers.EuVatDataCacheController.hasClient(credentialId: String, vrn: String)
