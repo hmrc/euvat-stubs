@@ -1581,4 +1581,55 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
       (json \ "updateSequenceNumber").as[Int] mustBe 2
     }
   }
+  "EuVatCandeDataController.amendApplication" should {
+
+    def requestWith(json: JsObject) =
+      FakeRequest("POST", "/amend-application")
+        .withJsonBody(json)
+        .withHeaders("Content-Type" -> "application/json")
+
+    val validJson = Json.obj(
+      "applicationId"        -> 404L,
+      "updateSequenceNumber" -> 4
+    )
+
+    "return a new application id and update sequence number 1 for a valid request" in {
+      val result = controller.amendApplication()(requestWith(validJson))
+
+      status(result) mustBe OK
+      contentAsJson(result) mustBe Json.obj(
+        "newApplicationId"     -> 405,
+        "newUpdateSequenceNum" -> 1
+      )
+    }
+
+    "return 400 when the application ID ends with 400" in {
+      val result = controller.amendApplication()(requestWith(validJson + ("applicationId" -> JsNumber(1400))))
+
+      status(result) mustBe BAD_REQUEST
+    }
+
+    "return 500 when the application ID ends with 500" in {
+      val result = controller.amendApplication()(requestWith(validJson + ("applicationId" -> JsNumber(1500))))
+
+      status(result) mustBe INTERNAL_SERVER_ERROR
+      contentAsString(result) mustBe "Simulated database connectivity failure"
+    }
+
+    "return 400 when a mandatory field is missing" in {
+      val result = controller.amendApplication()(requestWith(validJson - "updateSequenceNumber"))
+
+      status(result) mustBe BAD_REQUEST
+    }
+
+    "return 400 when no JSON body provided" in {
+      val fakeRequest = FakeRequest("POST", "/amend-application")
+        .withHeaders("Content-Type" -> "application/json")
+
+      val result = controller.amendApplication()(fakeRequest)
+
+      status(result) mustBe BAD_REQUEST
+      contentAsString(result) mustBe "Invalid or missing request body"
+    }
+  }
 }
