@@ -137,13 +137,13 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
       status(result) mustBe INTERNAL_SERVER_ERROR
     }
 
-    "must return submitted-style application details with masked bank details for applicationId 777" in {
-      val result = controller.getApplicationDetails(777L)(FakeRequest())
+    "must return submitted-style application details with masked bank details for applicationId 112" in {
+      val result = controller.getApplicationDetails(112)(FakeRequest())
 
       status(result) mustBe OK
 
       val details = contentAsJson(result).as[ApplicationDetailsResponse].applicationDetails.head
-      details.applicationId mustBe 777L
+      details.applicationId mustBe 112
       details.ibanCode mustBe Some("******************6819")
       details.bicCode mustBe Some("*******L25B")
       details.bankAccountOwnerType mustBe Some("applicant")
@@ -152,13 +152,13 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
       details.businessActivityCode3 mustBe None
     }
 
-    "must return a representative account holder for applicationId 778" in {
-      val result = controller.getApplicationDetails(778L)(FakeRequest())
+    "must return a representative account holder for applicationId 102" in {
+      val result = controller.getApplicationDetails(102)(FakeRequest())
 
       status(result) mustBe OK
 
       val details = contentAsJson(result).as[ApplicationDetailsResponse].applicationDetails.head
-      details.applicationId mustBe 778L
+      details.applicationId mustBe 102
       details.bankAccountOwnerType mustBe Some("representative")
       details.ibanCode mustBe Some("******************6819")
     }

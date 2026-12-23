@@ -539,8 +539,8 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
 
     if (applicationId % 1000 == 400) BadRequest("Simulated invalid application request")
     else if (applicationId % 1000 == 500) InternalServerError("Simulated database connectivity failure")
-    else if (applicationId == 777) Ok(Json.toJson(ApplicationDetailsResponse(List(submittedApplicationDetails(applicationId)))))
-    else if (applicationId == 778)
+    else if (applicationId == 112) Ok(Json.toJson(ApplicationDetailsResponse(List(submittedApplicationDetails(applicationId)))))
+    else if (applicationId == 102)
       Ok(
         Json.toJson(ApplicationDetailsResponse(List(submittedApplicationDetails(applicationId).copy(bankAccountOwnerType = Some("representative")))))
       )
