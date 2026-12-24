@@ -35,13 +35,18 @@ import scala.util.control.NonFatal
 class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends BackendController(cc) with Logging:
 
   private val nextImportItemNumbers = TrieMap.empty[Long, AtomicInteger]
+  private val submissionCorrelationId = "COR" + ("0" * 41)
 
   def addApplication(vrn: String): Action[AnyContent] = Action { implicit request =>
     logger.info(s"Stub: Creating refund application for vrn: $vrn")
 
+    val submissionVrn = vrn.toUpperCase.stripPrefix("GB")
     val response = if (vrn.endsWith("111")) { ApplicationResponse(111, "GB123111", 1) }
     else if (vrn.endsWith("666")) { ApplicationResponse(666, "GB123666", 3) }
     else if (vrn.endsWith("999")) { ApplicationResponse(999, "GB123999", 2) }
+    else if (submissionVrn == "999900001") { ApplicationResponse(810, "GB1234810", 30) }
+    else if (submissionVrn == "999900107") { ApplicationResponse(811, "GB1234811", 30) }
+    else if (submissionVrn == "999900108") { ApplicationResponse(812, "GB1234812", 30) }
     else if (vrn.endsWith("880")) { ApplicationResponse(402, "GB123406", 4) }
     else { ApplicationResponse(660, "GB123100", 6) }
 
@@ -443,6 +448,25 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
     }
   }
 
+  def updateApplicationVersion: Action[AnyContent] = Action { implicit request =>
+    logger.info("Stub: updateApplicationVersion called")
+
+    request.body.asJson.flatMap(_.asOpt[UpdateApplicationVersionRequest]) match {
+      case None => BadRequest("Invalid or missing request body")
+      case Some(req) if req.applicationId % 1000 == 500 =>
+        InternalServerError("Simulated database connectivity failure")
+      case Some(req) if req.applicationId <= 0 =>
+        BadRequest(s"Invalid applicationId: ${req.applicationId}")
+      case Some(req) =>
+        val response = UpdateApplicationVersionResponse(
+          applicationVersion   = LocalDateTime.now(),
+          updateSequenceNumber = req.updateSequenceNumber + 1
+        )
+        logger.info(s"Stub updateApplicationVersion: applicationId=${req.applicationId}, newSeq=${response.updateSequenceNumber}")
+        Ok(Json.toJson(response))
+    }
+  }
+
   def deletePurchase: Action[AnyContent] = Action { implicit request =>
     logger.info("Stub: deletePurchase called")
 
@@ -526,7 +550,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
       businessActivityCode2      = Some("6789"),
       businessActivityCode3      = Some("1234"),
       messageId                  = Some("MSG123456"),
-      correlationId              = Some("COR123456"),
+      correlationId              = Some(submissionCorrelationId),
       cipherText                 = Some("stub-cipher-text"),
       encryptionStatus           = Some("N"),
       updateSeqNumber            = 30,
@@ -716,39 +740,57 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
       }
     }
 
-  private def submissionApplicationDetails(applicationId: Long): SubmissionApplicationDetails =
+  private def submissionPeriodAndVrn(applicationId: Long): (Option[LocalDateTime], Option[LocalDateTime], Option[String]) =
+    applicationId match {
+      case 2021 => (Some(LocalDateTime.of(2021, 1, 1, 0, 0)), Some(LocalDateTime.of(2021, 3, 30, 23, 59, 59)), Some("GB100000101"))
+      case 2022 => (Some(LocalDateTime.of(2021, 1, 1, 0, 0)), Some(LocalDateTime.of(2021, 3, 30, 23, 59, 59)), Some("GB100000102"))
+      case 2020 => (Some(LocalDateTime.of(2020, 1, 1, 0, 0)), Some(LocalDateTime.of(2020, 12, 31, 23, 59, 59)), Some("GB123456789"))
+      case _    => (Some(LocalDateTime.of(2011, 6, 1, 0, 0, 0, 0)), Some(LocalDateTime.of(2011, 10, 31, 23, 59, 59, 999000000)), Some("GB123456789"))
+    }
+
+  private def submissionApplicationDetails(applicationId: Long): SubmissionApplicationDetails = {
+    val (periodStartDate, periodEndDate, defaultApplicantVatRegNumber) = submissionPeriodAndVrn(applicationId)
+    val scenarioDetails = applicationId match {
+      case 810 => (Some("999900001"), Some("LV"), Some("MSG123456"))
+      case 811 => (Some("999900107"), Some("ZZ"), Some("MSG123456"))
+      case 812 => (Some("999900108"), Some("LV"), None)
+      case _   => (defaultApplicantVatRegNumber, Some("LV"), Some("MSG123456"))
+    }
+    val hasRepresentative = !Set(810L, 811L, 812L).contains(applicationId)
+
     SubmissionApplicationDetails(
       applicationId              = applicationId,
-      applicationNumber          = Some("GB123456789012345"),
-      refundingCountryCode       = Some("LV"),
+      applicationNumber          = Some(if (applicationId >= 810 && applicationId <= 812) s"GB1234$applicationId" else "GB123456789012345"),
+      refundingCountryCode       = scenarioDetails._2,
       applicationVersion         = Some(LocalDateTime.of(2009, 2, 1, 0, 0, 0, 0)),
-      periodStartDate            = Some(LocalDateTime.of(2011, 6, 1, 0, 0, 0, 0)),
-      periodEndDate              = Some(LocalDateTime.of(2011, 10, 31, 23, 59, 59, 999000000)),
-      applicantVatRegNumber      = Some("GB123456789"),
+      periodStartDate            = periodStartDate,
+      periodEndDate              = periodEndDate,
+      applicantVatRegNumber      = scenarioDetails._1,
       applicantEmailAddress      = Some("applicant@example.com"),
       applicantTelephoneNumber   = Some("01952233248"),
-      representativeId           = Some("REP123456"),
-      representativeIdType       = Some("VAT"),
-      representativeCountry      = Some("GB"),
-      representativeEmailAddress = Some("representative@example.com"),
-      representativeTelephoneNum = Some("01952233249"),
+      representativeId           = Option.when(hasRepresentative)("REP123456"),
+      representativeIdType       = Option.when(hasRepresentative)("VAT"),
+      representativeCountry      = Option.when(hasRepresentative)("GB"),
+      representativeEmailAddress = Option.when(hasRepresentative)("representative@example.com"),
+      representativeTelephoneNum = Option.when(hasRepresentative)("01952233249"),
       applicationLanguage        = Some("en"),
       bankAccountOwnerName       = Some("Example Applicant"),
-      bankAccountOwnerType       = Some("B"),
+      bankAccountOwnerType       = Some(if (hasRepresentative) "representative" else "applicant"),
       ibanCode                   = Some("GB29NWBK60161331926819"),
       bicCode                    = Some("NWBKGB2L"),
       bankAccountCurrencyCode    = Some("EUR"),
       businessActivityCode1      = Some("2345"),
       businessActivityCode2      = Some("6789"),
       businessActivityCode3      = Some("1234"),
-      messageId                  = Some("MSG123456"),
-      correlationId              = Some("COR123456"),
+      messageId                  = scenarioDetails._3,
+      correlationId              = Some(submissionCorrelationId),
       cipherText                 = Some("stub-cipher-text"),
-      encryptionStatus           = Some("N"),
+      encryptionStatus           = Some("M"),
       updateSeqNumber            = Some(30),
       applicationStatus          = Some("D"),
       submissionStatus           = Some("S")
     )
+  }
 
   private val submissionImportationDetails: SubmissionImportationDetails = SubmissionImportationDetails(
     itemNumber                  = Some(1),
@@ -780,7 +822,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
     supplierAddressLine1        = Some("2 Purchase Street"),
     supplierAddressLine2        = Some("Riga"),
     supplierAddressLine3        = None,
-    supplierVatNumber           = Some("LV12345678901"),
+    supplierVatNumber           = Some("LV1234567890"),
     supplierTaxIdentifier       = None,
     invoiceDate                 = Some(LocalDateTime.of(2011, 8, 20, 0, 0)),
     invoiceNumber               = Some("INV-0001"),
@@ -798,6 +840,42 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
     fileSize         = Some(596),
     fileContent      = Some(stubPdfBase64)
   )
+
+  // F7.4 Final Validation test data - IDs 810 and 7401 to 7411 (see EuVatDataCacheController for VRN fixtures)
+  private val finalValidationScenarios: Map[Long, (String, LocalDateTime, LocalDateTime, Option[String], Boolean)] = Map(
+    810L  -> ("999900001", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true), // all checks pass
+    7401L -> ("100000101", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true), // all checks pass
+    7402L -> ("100000101", LocalDateTime.of(2020, 12, 31, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true), // (a) Single Market date
+    7403L -> ("123456789", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true), // (a) not Single Market
+    7404L -> ("123456789", LocalDateTime.of(2020, 1, 1, 0, 0), LocalDateTime.of(2020, 12, 31, 0, 0), None, true), // (a) Exempt GB path
+    7405L -> ("100000101", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, false), // (b) no purchases or imports
+    7406L -> ("100000101", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), Some("S"), true), // (c) already submitted
+    7408L -> ("100000102", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true), // (e) help desk trader
+    7409L -> ("100000103", LocalDateTime.of(2021, 1, 1, 0, 0), LocalDateTime.of(2021, 3, 30, 0, 0), None, true) // (f) missing trader
+  )
+
+  private def finalValidationResponse(applicationId: Long): Option[GetApplicationForSubmissionResponse] =
+    finalValidationScenarios.get(applicationId).map { case (vrn, start, end, submissionStatus, hasItems) =>
+      GetApplicationForSubmissionResponse(
+        applicationDetails = List(
+          submissionApplicationDetails(applicationId).copy(
+            periodStartDate            = Some(start),
+            periodEndDate              = Some(end),
+            applicantVatRegNumber      = Some(vrn),
+            representativeId           = None,
+            representativeIdType       = None,
+            representativeCountry      = None,
+            representativeEmailAddress = None,
+            representativeTelephoneNum = None,
+            encryptionStatus           = Some("M"),
+            submissionStatus           = submissionStatus
+          )
+        ),
+        importationDetails = if (hasItems) List(submissionImportationDetails) else List.empty,
+        purchaseDetails    = if (hasItems) List(submissionPurchaseDetails) else List.empty,
+        attachmentDetails  = List(submissionAttachmentDetails)
+      )
+    }
 
   private def getApplicationForSubmissionResponse(applicationId: Long): GetApplicationForSubmissionResponse =
     applicationId match {
@@ -828,7 +906,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
 
     if (applicationId % 1000 == 400) BadRequest("Simulated invalid application request")
     else if (applicationId % 1000 == 500) InternalServerError("Simulated database connectivity failure")
-    else Ok(Json.toJson(getApplicationForSubmissionResponse(applicationId)))
+    else Ok(Json.toJson(finalValidationResponse(applicationId).getOrElse(getApplicationForSubmissionResponse(applicationId))))
   }
 
   def getApplicationCounts(applicationId: Long): Action[AnyContent] = Action { _ =>
@@ -842,6 +920,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
           case 111 => (1, 1, 1)
           case 402 => (4, 2, 12)
           case 666 => (1, 1, 0)
+          case 777 => (0, 0, 0)
           case 999 => (0, 1, 3)
           case _   => (1, 1, 3)
         }
@@ -865,5 +944,34 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
         val newSequenceNumber: Int = req.updateSequenceNumber + 1
         logger.info(s"Stub updateSubmissionSuccess: applicationId=${req.applicationId}, newSequenceNumber=$newSequenceNumber")
         Ok(Json.toJson(UpdateSubmissionSuccessResponse(newSequenceNumber)))
+    }
+  }
+  private def applicationHeader(applicationId: Long, submissionStatus: Option[String]): ApplicationHeader =
+    ApplicationHeader(
+      applicationId        = applicationId,
+      applicationNumber    = Some("1"),
+      refundingCountryCode = Some("LV"),
+      periodStartDate      = Some(LocalDateTime.of(2020, 1, 1, 0, 0)),
+      periodEndDate        = Some(LocalDateTime.of(2020, 12, 31, 23, 59, 59)),
+      applicationStatus    = Some("D"),
+      submissionStatus     = submissionStatus,
+      applicationVersion   = Some(LocalDateTime.of(2026, 12, 1, 10, 0)),
+      updateSeqNumber      = Some(1)
+    )
+
+  def getApplicationHeader(applicationId: Long): Action[AnyContent] = Action { _ =>
+    logger.info(s"Stub: returning application header for applicationId: $applicationId")
+
+    if (applicationId <= 0) BadRequest(s"Invalid applicationId: $applicationId")
+    else if (applicationId % 1000 == 500) InternalServerError("Simulated database connectivity failure")
+    else {
+      val headers =
+        applicationId match {
+          case 222 => List(applicationHeader(applicationId, Some("S"))) // already submitted - ERR5 browser back
+          case 333 => List.empty // no header found
+          case _   => List(applicationHeader(applicationId, None)) // draft - not yet submitted
+        }
+
+      Ok(Json.toJson(GetApplicationHeaderResponse(headers)))
     }
   }

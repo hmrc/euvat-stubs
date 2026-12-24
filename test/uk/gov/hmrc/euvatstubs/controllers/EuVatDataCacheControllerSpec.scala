@@ -116,6 +116,14 @@ class EuVatDataCacheControllerSpec extends AnyWordSpec with Matchers with ScalaF
       (json \ "tradeClass").as[String] shouldBe "1111"
     }
 
+    "return the numeric VRN and Single Market indicator for the happy-path submission VRN" in {
+      val result = controller().getTraderByVrn("999900001")(FakeRequest("GET", "/traders/get-known-facts/999900001"))
+
+      status(result)                                            shouldBe OK
+      (contentAsJson(result) \ "vatRegNumber").as[Int]          shouldBe 999900001
+      (contentAsJson(result) \ "singleMarketIndicator").as[Int] shouldBe 1
+    }
+
     "return tradeClass 9999 when VRN ends with 999" in {
       val vrn = "123999"
 
@@ -158,6 +166,32 @@ class EuVatDataCacheControllerSpec extends AnyWordSpec with Matchers with ScalaF
       val json = contentAsJson(result)
 
       (json \ "tradeClass").as[String] shouldBe "7020"
+    }
+
+    "return singleMarketIndicator 1 when VRN ends with 101" in {
+      val vrn = "100000101"
+      val result = controller().getTraderByVrn(vrn)(FakeRequest("GET", s"/traders/get-known-facts/$vrn"))
+
+      status(result)                                            shouldBe OK
+      (contentAsJson(result) \ "singleMarketIndicator").as[Int] shouldBe 1
+      (contentAsJson(result) \ "traderName").as[String]         shouldBe "TestData"
+    }
+
+    "return a helpdesk trader name when VRN ends with 102" in {
+      val vrn = "100000102"
+      val result = controller().getTraderByVrn(vrn)(FakeRequest("GET", s"/traders/get-known-facts/$vrn"))
+
+      status(result)                                            shouldBe OK
+      (contentAsJson(result) \ "traderName").as[String]         shouldBe "helpdeskvrn01"
+      (contentAsJson(result) \ "singleMarketIndicator").as[Int] shouldBe 1
+    }
+
+    "not return singleMarketIndicator for other VRNs" in {
+      val vrn = "123456789"
+      val result = controller().getTraderByVrn(vrn)(FakeRequest("GET", s"/traders/get-known-facts/$vrn"))
+
+      status(result)                                             shouldBe OK
+      (contentAsJson(result) \ "singleMarketIndicator").toOption shouldBe None
     }
   }
 
