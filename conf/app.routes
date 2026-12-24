@@ -13,6 +13,7 @@ PUT        /update-purchase-details                                           uk
 POST       /get-purchases-and-imports                                         uk.gov.hmrc.euvatstubs.controllers.EuVatCandeDataController.getPurchaseImportList
 DELETE     /delete-application                                                uk.gov.hmrc.euvatstubs.controllers.EuVatCandeDataController.deleteApplication
 PUT        /update-application-details                                        uk.gov.hmrc.euvatstubs.controllers.EuVatCandeDataController.updateApplicationDetails
+POST       /update-application-version                                        uk.gov.hmrc.euvatstubs.controllers.EuVatCandeDataController.updateApplicationVersion
 GET        /get-import-details/:applicationId/:itemNumber                     uk.gov.hmrc.euvatstubs.controllers.EuVatCandeDataController.getImportDetails(applicationId: Long, itemNumber: Int)
 PUT        /update-importation-details                                        uk.gov.hmrc.euvatstubs.controllers.EuVatCandeDataController.updateImportDetails
 DELETE     /delete-purchase                                                   uk.gov.hmrc.euvatstubs.controllers.EuVatCandeDataController.deletePurchase
@@ -28,6 +29,7 @@ POST       /add-attachment                                                    uk
 GET        /get-application-for-submission/:applicationId                     uk.gov.hmrc.euvatstubs.controllers.EuVatCandeDataController.getApplicationForSubmission(applicationId: Long)
 GET        /get-application-counts/:applicationId                             uk.gov.hmrc.euvatstubs.controllers.EuVatCandeDataController.getApplicationCounts(applicationId: Long)
 GET        /get-submission-datetime/:applicationId                            uk.gov.hmrc.euvatstubs.controllers.EuVatCandeDataController.getSubmissionDateTime(applicationId: Long)
+GET        /get-application-header/:applicationId                             uk.gov.hmrc.euvatstubs.controllers.EuVatCandeDataController.getApplicationHeader(applicationId: Long)
 PUT        /update-success-response                                           uk.gov.hmrc.euvatstubs.controllers.EuVatCandeDataController.updateSubmissionSuccess()
 GET        /client-list-status                                                uk.gov.hmrc.euvatstubs.controllers.EuVatDataCacheController.getClientListDownloadStatus(credentialId: String, serviceName: String, gracePeriod: Int = 14400)
-
+GET        /agents/has-client                                                 uk.gov.hmrc.euvatstubs.controllers.EuVatDataCacheController.hasClient(credentialId: String, vrn: String)
