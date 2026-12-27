@@ -113,7 +113,7 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
       (applicationDetails(0) \ "applicationNumber").as[String] mustBe "GB0000000000000108"
       (applicationDetails(0) \ "refundingCountryCode").as[String] mustBe "FI"
       (applicationDetails(0) \ "periodStartDate").as[String] mustBe "2026-01-01T00:00:00"
-      (applicationDetails(0) \ "periodEndDate").as[String] mustBe "2026-3-31T23:59:59.999"
+      (applicationDetails(0) \ "periodEndDate").as[String] mustBe "2026-03-31T23:59:59.999"
       (applicationDetails(0) \ "ibanCode").as[String] mustBe "GB29NWBK60161331926819"
       (applicationDetails(0) \ "bicCode").as[String] mustBe "NWBKGB2L"
       (applicationDetails(0) \ "updateSeqNumber").as[Int] mustBe 30
@@ -171,7 +171,7 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
       val details = contentAsJson(result).as[ApplicationDetailsResponse].applicationDetails.head
       details.applicationId mustBe 123L
       details.ibanCode mustBe Some("GB29NWBK60161331926819")
-      details.bankAccountOwnerType mustBe Some("applicant)")
+      details.bankAccountOwnerType mustBe Some("applicant")
     }
   }
 
