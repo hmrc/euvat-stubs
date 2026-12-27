@@ -43,7 +43,7 @@ class ApplicationRequestSpec extends AnyWordSpec with Matchers {
         representativeIdType          = Some("NINO"),
         representativeTelephoneNumber = Some("555-123"),
         bankAccountOwnerName          = Some("John Doe"),
-        bankAccountOwnerType          = Some("Individual"),
+        bankAccountOwnerType          = Some("applicant"),
         iBanCode                      = Some("GB29NWBK60161331926819"),
         bicCode                       = Some("NWBKGB2L"),
         bankAccountCurrencyCode       = Some("GBP")
@@ -77,7 +77,7 @@ class ApplicationRequestSpec extends AnyWordSpec with Matchers {
         "representativeIdType"          -> "NINO",
         "representativeTelephoneNumber" -> "555-123",
         "bankAccountOwnerName"          -> "John Doe",
-        "bankAccountOwnerType"          -> "Individual",
+        "bankAccountOwnerType"          -> "applicant",
         "iBanCode"                      -> "GB29NWBK60161331926819",
         "bicCode"                       -> "NWBKGB2L",
         "bankAccountCurrencyCode"       -> "GBP"
