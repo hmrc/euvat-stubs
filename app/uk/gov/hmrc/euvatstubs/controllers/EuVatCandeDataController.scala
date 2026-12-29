@@ -54,9 +54,9 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
       LatestApplication(
         applicationId        = 101,
         refundingCountryCode = "LV",
-        periodStartDate      = LocalDateTime.of(2025, 2, 1, 0, 0),
+        periodStartDate      = LocalDateTime.of(2026, 2, 1, 0, 0),
         periodEndDate        = LocalDateTime.of(2026, 5, 31, 23, 59),
-        applicationNumber    = "GB0000000000000123",
+        applicationNumber    = "GB0000000000000101",
         applicationStatus    = Some("D"),
         submissionStatus     = None,
         applicationVersion   = LocalDateTime.of(2026, 4, 22, 0, 0, 0, 0)
@@ -84,8 +84,8 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
       LatestApplication(
         applicationId        = 104,
         refundingCountryCode = "CZ",
-        periodStartDate      = LocalDateTime.of(2024, 1, 1, 0, 0),
-        periodEndDate        = LocalDateTime.of(2024, 3, 31, 23, 59),
+        periodStartDate      = LocalDateTime.of(2023, 1, 1, 0, 0),
+        periodEndDate        = LocalDateTime.of(2023, 3, 31, 23, 59),
         applicationNumber    = "GB0000000000000104",
         applicationStatus    = Some("A"),
         submissionStatus     = Some("S"),
@@ -94,8 +94,8 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
       LatestApplication(
         applicationId        = 108,
         refundingCountryCode = "FI",
-        periodStartDate      = LocalDateTime.of(2024, 1, 1, 0, 0),
-        periodEndDate        = LocalDateTime.of(2024, 3, 31, 23, 59),
+        periodStartDate      = LocalDateTime.of(2026, 1, 1, 0, 0),
+        periodEndDate        = LocalDateTime.of(2026, 3, 31, 23, 59),
         applicationNumber    = "GB0000000000000108",
         applicationStatus    = Some("A"),
         submissionStatus     = Some("S"),
@@ -503,11 +503,11 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
   private def applicationDetails(applicationId: Long): ApplicationDetails =
     ApplicationDetails(
       applicationId              = applicationId,
-      applicationNumber          = Some("GB123456789012345"),
-      refundingCountryCode       = Some("LV"),
-      applicationVersion         = Some(LocalDateTime.of(2009, 2, 1, 0, 0, 0, 0)),
-      periodStartDate            = Some(LocalDateTime.of(2011, 6, 1, 0, 0, 0, 0)),
-      periodEndDate              = Some(LocalDateTime.of(2011, 10, 31, 23, 59, 59, 999000000)),
+      applicationNumber          = Some("GB0000000000000108"),
+      refundingCountryCode       = Some("FI"),
+      applicationVersion         = Some(LocalDateTime.of(2026, 1, 1, 0, 0, 0, 0)),
+      periodStartDate            = Some(LocalDateTime.of(2026, 1, 1, 0, 0, 0, 0)),
+      periodEndDate              = Some(LocalDateTime.of(2026, 3, 31, 23, 59, 59, 999000000)),
       applicantVatRegNumber      = Some("GB123456789"),
       applicantEmailAddress      = Some("applicant@example.com"),
       applicantTelephoneNumber   = Some("01952233248"),
@@ -518,7 +518,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
       representativeTelephoneNum = Some("01952233249"),
       applicationLanguage        = Some("en"),
       bankAccountOwnerName       = Some("Example Applicant"),
-      bankAccountOwnerType       = Some("B"),
+      bankAccountOwnerType       = Some("applicant"),
       ibanCode                   = Some("GB29NWBK60161331926819"),
       bicCode                    = Some("NWBKGB2L"),
       bankAccountCurrencyCode    = Some("EUR"),
@@ -542,7 +542,9 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
     else if (applicationId == 112) Ok(Json.toJson(ApplicationDetailsResponse(List(submittedApplicationDetails(applicationId)))))
     else if (applicationId == 102)
       Ok(
-        Json.toJson(ApplicationDetailsResponse(List(submittedApplicationDetails(applicationId).copy(bankAccountOwnerType = Some("representative")))))
+        Json.toJson(
+          ApplicationDetailsResponse(List(submittedApplicationDetails(applicationId).copy(bankAccountOwnerType = Some("representative"))))
+        )
       )
     else Ok(Json.toJson(ApplicationDetailsResponse(List(applicationDetails(applicationId)))))
   }
@@ -719,11 +721,11 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
   private def submissionApplicationDetails(applicationId: Long): SubmissionApplicationDetails =
     SubmissionApplicationDetails(
       applicationId              = applicationId,
-      applicationNumber          = Some("GB123456789012345"),
-      refundingCountryCode       = Some("LV"),
-      applicationVersion         = Some(LocalDateTime.of(2009, 2, 1, 0, 0, 0, 0)),
-      periodStartDate            = Some(LocalDateTime.of(2011, 6, 1, 0, 0, 0, 0)),
-      periodEndDate              = Some(LocalDateTime.of(2011, 10, 31, 23, 59, 59, 999000000)),
+      applicationNumber          = Some("GB0000000000000108"),
+      refundingCountryCode       = Some("FI"),
+      applicationVersion         = Some(LocalDateTime.of(2026, 1, 1, 0, 0, 0, 0)),
+      periodStartDate            = Some(LocalDateTime.of(2026, 1, 1, 0, 0, 0, 0)),
+      periodEndDate              = Some(LocalDateTime.of(2026, 3, 31, 23, 59, 59, 999000000)),
       applicantVatRegNumber      = Some("GB123456789"),
       applicantEmailAddress      = Some("applicant@example.com"),
       applicantTelephoneNumber   = Some("01952233248"),
@@ -734,7 +736,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
       representativeTelephoneNum = Some("01952233249"),
       applicationLanguage        = Some("en"),
       bankAccountOwnerName       = Some("Example Applicant"),
-      bankAccountOwnerType       = Some("B"),
+      bankAccountOwnerType       = Some("applicant"),
       ibanCode                   = Some("GB29NWBK60161331926819"),
       bicCode                    = Some("NWBKGB2L"),
       bankAccountCurrencyCode    = Some("EUR"),

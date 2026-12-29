@@ -43,7 +43,7 @@ class GetApplicationForSubmissionResponseSpec extends AnyWordSpec with Matchers 
     representativeTelephoneNum = Some("987654321"),
     applicationLanguage        = Some("en"),
     bankAccountOwnerName       = Some("Test Owner"),
-    bankAccountOwnerType       = Some("APPLICANT"),
+    bankAccountOwnerType       = Some("applicant"),
     ibanCode                   = Some("encrypted-iban"),
     bicCode                    = Some("encrypted-bic"),
     bankAccountCurrencyCode    = Some("EUR"),
