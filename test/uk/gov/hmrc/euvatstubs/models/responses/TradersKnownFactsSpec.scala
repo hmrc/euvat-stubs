@@ -39,7 +39,8 @@ class TradersKnownFactsSpec extends AnyWordSpec with Matchers {
         tradeClass             = "7020",
         dateOfRegistration     = Some(LocalDateTime.of(2025, 5, 20, 10, 38)),
         dateOfDeregistration   = None,
-        missingTraderIndicator = "N"
+        missingTraderIndicator = "N",
+        singleMarketIndicator  = Some(1)
       )
 
       val json = Json.toJson(model)
