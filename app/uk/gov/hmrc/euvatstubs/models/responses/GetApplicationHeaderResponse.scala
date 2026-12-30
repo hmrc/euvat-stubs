@@ -28,7 +28,7 @@ case class ApplicationHeader(
   applicationStatus: Option[String],
   submissionStatus: Option[String],
   applicationVersion: Option[LocalDateTime],
-  updateSeqNumber: Option[Int]
+  updateSequenceNumber: Option[Int]
 )
 
 object ApplicationHeader {

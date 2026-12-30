@@ -33,7 +33,7 @@ class GetApplicationHeaderResponseSpec extends AnyWordSpec with Matchers {
     applicationStatus    = Some("D"),
     submissionStatus     = None,
     applicationVersion   = Some(LocalDateTime.of(2026, 12, 1, 10, 0)),
-    updateSeqNumber      = Some(2)
+    updateSequenceNumber = Some(2)
   )
 
   "GetApplicationHeaderResponse" should {
