@@ -958,7 +958,7 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
       applicationStatus    = Some("D"),
       submissionStatus     = submissionStatus,
       applicationVersion   = Some(LocalDateTime.of(2026, 12, 1, 10, 0)),
-      updateSeqNumber      = Some(1)
+      updateSequenceNumber = Some(6)
     )
 
   def getApplicationHeader(applicationId: Long): Action[AnyContent] = Action { _ =>
