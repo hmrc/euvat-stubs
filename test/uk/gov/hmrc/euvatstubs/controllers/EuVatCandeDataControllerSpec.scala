@@ -1764,27 +1764,31 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
     "return a draft header with no submission status by default" in {
       val result = controller.getApplicationHeader(133)(request(133))
 
+      val expectedHeader = ApplicationHeader(
+        applicationId        = 133L,
+        applicationNumber    = Some("1"),
+        refundingCountryCode = Some("BG"),
+        periodStartDate      = Some(LocalDateTime.of(2020, 1, 1, 0, 0)),
+        periodEndDate        = Some(LocalDateTime.of(2020, 12, 31, 23, 59, 59)),
+        applicationStatus    = Some("D"),
+        submissionStatus     = None,
+        applicationVersion   = Some(LocalDateTime.of(2026, 12, 1, 10, 0)),
+        updateSequenceNumber = Some(16)
+      )
+
       status(result) mustBe OK
       val headers = contentAsJson(result).as[GetApplicationHeaderResponse].applicationHeader
-      headers.size mustBe 1
-      headers.head.applicationId mustBe 133L
-      headers.head.applicationStatus mustBe Some("D")
-      headers.head.submissionStatus mustBe None
-      (contentAsJson(result) \ "applicationHeader")(0).as[JsObject].keys must not contain "submissionStatus"
+      headers mustBe expectedHeader
+      headers.applicationId mustBe 133L
+      headers.applicationStatus mustBe Some("D")
+      headers.submissionStatus mustBe None
     }
 
     "return a submitted header when the application ID is 222" in {
       val result = controller.getApplicationHeader(222)(request(222))
 
       status(result) mustBe OK
-      contentAsJson(result).as[GetApplicationHeaderResponse].applicationHeader.head.submissionStatus mustBe Some("S")
-    }
-
-    "return an empty list when the application ID is 333" in {
-      val result = controller.getApplicationHeader(333)(request(333))
-
-      status(result) mustBe OK
-      contentAsJson(result) mustBe Json.obj("applicationHeader" -> Json.arr())
+      contentAsJson(result).as[GetApplicationHeaderResponse].applicationHeader.submissionStatus mustBe Some("S")
     }
 
     "return 400 when the application ID is empty" in {

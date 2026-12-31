@@ -28,14 +28,14 @@ case class ApplicationHeader(
   applicationStatus: Option[String],
   submissionStatus: Option[String],
   applicationVersion: Option[LocalDateTime],
-  updateSeqNumber: Option[Int]
+  updateSequenceNumber: Option[Int]
 )
 
 object ApplicationHeader {
   implicit val format: OFormat[ApplicationHeader] = Json.format[ApplicationHeader]
 }
 
-case class GetApplicationHeaderResponse(applicationHeader: List[ApplicationHeader])
+case class GetApplicationHeaderResponse(applicationHeader: ApplicationHeader)
 
 object GetApplicationHeaderResponse {
   implicit val format: OFormat[GetApplicationHeaderResponse] = Json.format[GetApplicationHeaderResponse]
