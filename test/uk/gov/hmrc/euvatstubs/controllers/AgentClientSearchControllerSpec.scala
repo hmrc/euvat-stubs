@@ -53,19 +53,19 @@ class AgentClientSearchControllerSpec extends AnyWordSpec with Matchers with Sca
   "AgentClientSearchController.searchClients" should {
     "return a client for a name search" in {
       val result = controller.searchClients(Some(" Example Ltd "), None, None, 0, 30, 0, "ASC")(FakeRequest())
-      status(result) shouldBe OK
+      status(result)                                                    shouldBe OK
       (contentAsJson(result) \ "clients" \ 0 \ "clientName").as[String] shouldBe "Example Ltd"
     }
 
     "preserve leading zeroes in VRN searches" in {
       val result = controller.searchClients(None, Some("099900001"), None, 0, 30, 1, "ASC")(FakeRequest())
-      status(result) shouldBe OK
+      status(result)                                                               shouldBe OK
       (contentAsJson(result) \ "clients" \ 0 \ "vatRegistrationNumber").as[String] shouldBe "099900001"
     }
 
     "search by agent-owned reference" in {
       val result = controller.searchClients(None, None, Some("my-reference"), 10, 20, 2, "DESC")(FakeRequest())
-      status(result) shouldBe OK
+      status(result)                                                         shouldBe OK
       (contentAsJson(result) \ "clients" \ 0 \ "clientReference").as[String] shouldBe "my-reference"
     }
 
@@ -87,7 +87,7 @@ class AgentClientSearchControllerSpec extends AnyWordSpec with Matchers with Sca
 
     "reject invalid pagination and sorting" in {
       val invalid = controller.searchClients(Some("Example"), None, None, -1, 30, 0, "ASC")(FakeRequest())
-      status(invalid) shouldBe BAD_REQUEST
+      status(invalid)                               shouldBe BAD_REQUEST
       (contentAsJson(invalid) \ "error").as[String] shouldBe "Invalid pagination or sort parameters"
     }
   }

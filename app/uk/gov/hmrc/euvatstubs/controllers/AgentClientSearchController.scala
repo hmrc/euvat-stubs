@@ -25,17 +25,15 @@ import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 import javax.inject.{Inject, Singleton}
 
 @Singleton
-class AgentClientSearchController @Inject() (authorise: AuthAction, cc: ControllerComponents)
-    extends BackendController(cc)
-    with Logging:
+class AgentClientSearchController @Inject() (authorise: AuthAction, cc: ControllerComponents) extends BackendController(cc) with Logging:
 
   private def clientList(clientName: String, vrn: String, reference: String) =
     Json.obj(
       "clients" -> Json.arr(
         Json.obj(
-          "clientName"             -> clientName,
+          "clientName"            -> clientName,
           "vatRegistrationNumber" -> vrn,
-          "clientReference"        -> reference
+          "clientReference"       -> reference
         )
       ),
       "totalCount" -> 1
