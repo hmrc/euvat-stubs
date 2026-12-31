@@ -2,7 +2,7 @@
 
 GET        /traders/get-known-facts/:vrn                                      uk.gov.hmrc.euvatstubs.controllers.EuVatDataCacheController.getTraderByVrn(vrn: String)
 GET        /:serviceName/:credentialId/:agentId/clientlist                    uk.gov.hmrc.euvatstubs.controllers.ClientExchangeProxyController.getClientList(serviceName: String, credentialId: String, agentId: String)
-GET        /rds-datacache-proxy/euvat/agent/client-list/search                uk.gov.hmrc.euvatstubs.controllers.AgentClientSearchController.searchClients(name: Option[String], vrn: Option[String], agent_ref: Option[String], start: Int ?= 0, count: Int ?= 30, sort: Int ?= 0, order: String ?= "ASC")
+GET        /euvat/agent/client-list/search                                    uk.gov.hmrc.euvatstubs.controllers.AgentClientSearchController.searchClients(name: Option[String], vrn: Option[String], agent_ref: Option[String], start: Int ?= 0, count: Int ?= 30, sort: Int ?= 0, order: String ?= "ASC")
 POST       /create-application/:vrn                                           uk.gov.hmrc.euvatstubs.controllers.EuVatCandeDataController.addApplication(vrn: String)
 POST       /get-latest-application                                            uk.gov.hmrc.euvatstubs.controllers.EuVatCandeDataController.getLatestApplications
 POST       /add-purchase                                                      uk.gov.hmrc.euvatstubs.controllers.EuVatCandeDataController.addPurchase()
