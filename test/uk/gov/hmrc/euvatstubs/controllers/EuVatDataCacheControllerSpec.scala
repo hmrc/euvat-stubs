@@ -281,4 +281,44 @@ class EuVatDataCacheControllerSpec extends AnyWordSpec with Matchers with ScalaF
       contentAsJson(result) shouldBe Json.obj("status" -> "1")
     }
   }
+
+  "EuVatDataCacheController.hasClient" should {
+
+    def callHasClient(credentialId: String = "cred-123", vrn: String): Future[Result] =
+      controller().hasClient(credentialId, vrn)(FakeRequest(GET, s"/agents/has-client?credentialId=$credentialId&vrn=$vrn"))
+
+    "return exists true for a VRN in the agent's client list" in {
+      val result = callHasClient(vrn = "123456789")
+
+      status(result)        shouldBe OK
+      contentAsJson(result) shouldBe Json.obj("exists" -> true)
+    }
+
+    "return exists false when the VRN ends with 404" in {
+      val result = callHasClient(vrn = "123456404")
+
+      status(result)        shouldBe OK
+      contentAsJson(result) shouldBe Json.obj("exists" -> false)
+    }
+
+    "return 500 when the VRN ends with 500" in {
+      val result = callHasClient(vrn = "123456500")
+
+      status(result)        shouldBe INTERNAL_SERVER_ERROR
+      contentAsJson(result) shouldBe Json.obj("error" -> "Failed to check client authorisation")
+    }
+
+    "return 400 when credentialId is blank" in {
+      val result = callHasClient(credentialId = " ", vrn = "123456789")
+
+      status(result) shouldBe BAD_REQUEST
+    }
+
+    "return 400 when vrn is blank" in {
+      val result = callHasClient(vrn = "")
+
+      status(result) shouldBe BAD_REQUEST
+    }
+  }
+
 }
