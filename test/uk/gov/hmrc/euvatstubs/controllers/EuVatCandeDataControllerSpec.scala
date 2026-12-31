@@ -124,10 +124,10 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
       val applicationDetails = (json \ "applicationDetails").as[JsArray]
       applicationDetails.value must have size 1
       (applicationDetails(0) \ "applicationId").as[Long] mustBe 133L
-      (applicationDetails(0) \ "applicationNumber").as[String] mustBe "GB123456789012345"
-      (applicationDetails(0) \ "refundingCountryCode").as[String] mustBe "LV"
-      (applicationDetails(0) \ "periodStartDate").as[String] mustBe "2011-06-01T00:00:00"
-      (applicationDetails(0) \ "periodEndDate").as[String] mustBe "2011-10-31T23:59:59.999"
+      (applicationDetails(0) \ "applicationNumber").as[String] mustBe "GB0000000000000108"
+      (applicationDetails(0) \ "refundingCountryCode").as[String] mustBe "FI"
+      (applicationDetails(0) \ "periodStartDate").as[String] mustBe "2026-01-01T00:00:00"
+      (applicationDetails(0) \ "periodEndDate").as[String] mustBe "2026-03-31T23:59:59.999"
       (applicationDetails(0) \ "ibanCode").as[String] mustBe "GB29NWBK60161331926819"
       (applicationDetails(0) \ "bicCode").as[String] mustBe "NWBKGB2L"
       (applicationDetails(0) \ "updateSeqNumber").as[Int] mustBe 30
@@ -151,13 +151,13 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
       status(result) mustBe INTERNAL_SERVER_ERROR
     }
 
-    "must return submitted-style application details with masked bank details for applicationId 777" in {
-      val result = controller.getApplicationDetails(777L)(FakeRequest())
+    "must return submitted-style application details with masked bank details for applicationId 112" in {
+      val result = controller.getApplicationDetails(112)(FakeRequest())
 
       status(result) mustBe OK
 
       val details = contentAsJson(result).as[ApplicationDetailsResponse].applicationDetails.head
-      details.applicationId mustBe 777L
+      details.applicationId mustBe 112
       details.ibanCode mustBe Some("******************6819")
       details.bicCode mustBe Some("*******L25B")
       details.bankAccountOwnerType mustBe Some("applicant")
@@ -166,13 +166,13 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
       details.businessActivityCode3 mustBe None
     }
 
-    "must return a representative account holder for applicationId 778" in {
-      val result = controller.getApplicationDetails(778L)(FakeRequest())
+    "must return a representative account holder for applicationId 102" in {
+      val result = controller.getApplicationDetails(102)(FakeRequest())
 
       status(result) mustBe OK
 
       val details = contentAsJson(result).as[ApplicationDetailsResponse].applicationDetails.head
-      details.applicationId mustBe 778L
+      details.applicationId mustBe 102
       details.bankAccountOwnerType mustBe Some("representative")
       details.ibanCode mustBe Some("******************6819")
     }
@@ -185,7 +185,7 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
       val details = contentAsJson(result).as[ApplicationDetailsResponse].applicationDetails.head
       details.applicationId mustBe 123L
       details.ibanCode mustBe Some("GB29NWBK60161331926819")
-      details.bankAccountOwnerType mustBe Some("B")
+      details.bankAccountOwnerType mustBe Some("applicant")
     }
   }
 
@@ -1756,4 +1756,82 @@ class EuVatCandeDataControllerSpec extends PlaySpec with BeforeAndAfterAll {
       (json \ "updateSequenceNumber").as[Int] mustBe 2
     }
   }
+
+  "EuVatCandeDataController.getApplicationHeader" should {
+    def request(applicationId: Long) =
+      FakeRequest("GET", s"/get-application-header/$applicationId")
+
+    "return a draft header with no submission status by default" in {
+      val result = controller.getApplicationHeader(133)(request(133))
+
+      status(result) mustBe OK
+      val headers = contentAsJson(result).as[GetApplicationHeaderResponse].applicationHeader
+      headers.size mustBe 1
+      headers.head.applicationId mustBe 133L
+      headers.head.applicationStatus mustBe Some("D")
+      headers.head.submissionStatus mustBe None
+      (contentAsJson(result) \ "applicationHeader")(0).as[JsObject].keys must not contain "submissionStatus"
+    }
+
+    "return a submitted header when the application ID is 222" in {
+      val result = controller.getApplicationHeader(222)(request(222))
+
+      status(result) mustBe OK
+      contentAsJson(result).as[GetApplicationHeaderResponse].applicationHeader.head.submissionStatus mustBe Some("S")
+    }
+
+    "return an empty list when the application ID is 333" in {
+      val result = controller.getApplicationHeader(333)(request(333))
+
+      status(result) mustBe OK
+      contentAsJson(result) mustBe Json.obj("applicationHeader" -> Json.arr())
+    }
+
+    "return 400 when the application ID is empty" in {
+      val result = controller.getApplicationHeader(0)(request(0))
+      status(result) mustBe BAD_REQUEST
+    }
+
+    "return 500 when the application ID ends with 500" in {
+      val result = controller.getApplicationHeader(1500)(request(1500))
+      status(result) mustBe INTERNAL_SERVER_ERROR
+    }
+  }
+
+  "EuVatCandeDataController.getApplicationForSubmission" should {
+    def details(applicationId: Long): SubmissionApplicationDetails = {
+      val result = controller.getApplicationForSubmission(applicationId)(FakeRequest("GET", s"/get-application-for-submission/$applicationId"))
+      status(result) mustBe OK
+      contentAsJson(result).as[GetApplicationForSubmissionResponse].applicationDetails.head
+    }
+
+    "return the happy-path final-validation submission for application 810" in {
+      val happyPath = details(810)
+      happyPath.applicantVatRegNumber mustBe Some("999900001")
+      happyPath.periodStartDate mustBe Some(LocalDateTime.of(2021, 1, 1, 0, 0))
+      happyPath.periodEndDate mustBe Some(LocalDateTime.of(2021, 3, 30, 0, 0))
+    }
+
+    "return 2021 dates and a Single Market VRN for application 2021" in {
+      val app = details(2021)
+      app.periodStartDate mustBe Some(LocalDateTime.of(2021, 1, 1, 0, 0))
+      app.periodEndDate mustBe Some(LocalDateTime.of(2021, 3, 30, 23, 59, 59))
+      app.applicantVatRegNumber mustBe Some("GB100000101")
+    }
+
+    "return a helpdesk VRN for application 2022" in {
+      details(2022).applicantVatRegNumber mustBe Some("GB100000102")
+    }
+
+    "return 2020 dates for application 2020" in {
+      val app = details(2020)
+      app.periodStartDate mustBe Some(LocalDateTime.of(2020, 1, 1, 0, 0))
+      app.periodEndDate mustBe Some(LocalDateTime.of(2020, 12, 31, 23, 59, 59))
+    }
+
+    "keep the existing 2011 dates for other applications" in {
+      details(133).periodStartDate mustBe Some(LocalDateTime.of(2011, 6, 1, 0, 0))
+    }
+  }
+
 }
