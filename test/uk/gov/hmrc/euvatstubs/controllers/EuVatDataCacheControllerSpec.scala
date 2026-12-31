@@ -168,6 +168,35 @@ class EuVatDataCacheControllerSpec extends AnyWordSpec with Matchers with ScalaF
       (json \ "tradeClass").as[String] shouldBe "7020"
     }
 
+    "return trader name Acme Trading Ltd when VRN ends with 123" in {
+      val vrn = "100000123"
+
+      val fakeRequest =
+        FakeRequest(GET, s"/traders/get-known-facts/$vrn")
+
+      val result = controller().getTraderByVrn(vrn)(fakeRequest)
+
+      status(result) shouldBe OK
+
+      val json = contentAsJson(result)
+
+      (json \ "traderName").as[String] shouldBe "Acme Trading Ltd"
+    }
+
+    "return traderName TestData for all other VRNs" in {
+      val vrn = "123456"
+
+      val fakeRequest =
+        FakeRequest(GET, s"/traders/get-known-facts/$vrn")
+
+      val result = controller().getTraderByVrn(vrn)(fakeRequest)
+
+      status(result) shouldBe OK
+
+      val json = contentAsJson(result)
+
+      (json \ "traderName").as[String] shouldBe "TestData"
+    }
     "return singleMarketIndicator 1 when VRN ends with 101" in {
       val vrn = "100000101"
       val result = controller().getTraderByVrn(vrn)(FakeRequest("GET", s"/traders/get-known-facts/$vrn"))
