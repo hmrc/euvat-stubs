@@ -952,13 +952,13 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
     ApplicationHeader(
       applicationId        = applicationId,
       applicationNumber    = Some("1"),
-      refundingCountryCode = Some("LV"),
+      refundingCountryCode = Some("BG"),
       periodStartDate      = Some(LocalDateTime.of(2020, 1, 1, 0, 0)),
       periodEndDate        = Some(LocalDateTime.of(2020, 12, 31, 23, 59, 59)),
       applicationStatus    = Some("D"),
       submissionStatus     = submissionStatus,
       applicationVersion   = Some(LocalDateTime.of(2026, 12, 1, 10, 0)),
-      updateSequenceNumber = Some(6)
+      updateSequenceNumber = Some(16)
     )
 
   def getApplicationHeader(applicationId: Long): Action[AnyContent] = Action { _ =>
@@ -969,9 +969,8 @@ class EuVatCandeDataController @Inject() (cc: ControllerComponents) extends Back
     else {
       val headers =
         applicationId match {
-          case 222 => List(applicationHeader(applicationId, Some("S"))) // already submitted - ERR5 browser back
-          case 333 => List.empty // no header found
-          case _   => List(applicationHeader(applicationId, None)) // draft - not yet submitted
+          case 222 => applicationHeader(applicationId, Some("S")) // already submitted
+          case _   => applicationHeader(applicationId, None) // draft - not yet submitted
         }
 
       Ok(Json.toJson(GetApplicationHeaderResponse(headers)))
